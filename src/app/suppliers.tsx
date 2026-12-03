@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, FlatList, KeyboardAvoidingView, Modal, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Modal, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchAllPages } from '@/lib/catalog';
@@ -14,7 +16,7 @@ import { useSession } from '@/lib/session';
 import { dateOnly, emptySupplierForm, matchesSupplier, orNA, supplierFormOf, supplierProblem, supplierSaveBody, type SupplierFormData, type SupplierItem } from '@/lib/suppliers';
 import { Badge, Button, Card, Input } from '@/ui/components';
 import { ToggleRow } from '@/ui/product-form/parts';
-import { ScreenHeader } from '@/ui/screen-header';
+import { ScreenHeader, useCollapsingHeader } from '@/ui/screen-header';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states';
 import { StaleBanner } from '@/ui/sync-status';
 import { colors, font, radius, space } from '@/ui/theme';
@@ -25,6 +27,7 @@ import { colors, font, radius, space } from '@/ui/theme';
  * the Supplier Product Price page.
  */
 export default function SuppliersScreen() {
+  const { scrollY, onScroll } = useCollapsingHeader();
   const { t } = useTranslation();
   const { api, user } = useSession();
   const { data, state } = useOffline();
@@ -115,7 +118,7 @@ export default function SuppliersScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader title={t('more.suppliers')} right={mayAdd ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => setEditing({ row: null, form: emptySupplierForm() })} /> : undefined} />
+      <ScreenHeader scrollY={scrollY} title={t('more.suppliers')} right={mayAdd ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => setEditing({ row: null, form: emptySupplierForm() })} /> : undefined} />
       <View style={styles.filters}>
         <Input value={search} onChangeText={setSearch} placeholder={t('admin.search')} autoCorrect={false} accessibilityLabel={t('admin.search')} />
         <Button title={t('suppliers.prices')} variant="outline" size="sm" onPress={() => router.push('/supplier-prices')} />
@@ -124,7 +127,9 @@ export default function SuppliersScreen() {
       {rows === null ? (
         error ? <ErrorState error={error} onRetry={() => void load()} /> : <LoadingState />
       ) : (
-        <FlatList
+        <Animated.FlatList
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           data={shown}
           keyExtractor={(s) => s.id}
           contentContainerStyle={styles.list}
@@ -156,7 +161,7 @@ export default function SuppliersScreen() {
       <Modal visible={!!editing} animationType="slide" onRequestClose={() => setEditing(null)}>
         <SafeAreaView style={styles.safe}>
           {editing && f ? (
-            <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <KeyboardView style={styles.flex}>
               <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
                 <Text style={styles.title}>{editing.row ? t('suppliers.editTitle') : t('suppliers.createTitle')}</Text>
                 <Text style={styles.label}>{t('suppliers.name')}</Text>
@@ -177,7 +182,7 @@ export default function SuppliersScreen() {
                 <Button title={t('common.cancel')} variant="outline" onPress={() => setEditing(null)} style={styles.flex} />
                 <Button title={t('suppliers.submit')} disabled={!!supplierProblem(f)} loading={busy} onPress={save} style={styles.flex} />
               </View>
-            </KeyboardAvoidingView>
+            </KeyboardView>
           ) : null}
         </SafeAreaView>
       </Modal>

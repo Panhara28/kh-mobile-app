@@ -1,7 +1,8 @@
 import * as Crypto from 'expo-crypto';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { canGenerate, MAX_OPTIONS, optionProblems, type OptionForm } from '@/lib/product-form';
@@ -45,7 +46,7 @@ export function OptionsDialog({ start, existing, onClose, onGenerate }: { start:
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={styles.safe}>
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardView style={styles.flex}>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <Text style={styles.title}>{t('pform.configureOptions')}</Text>
             <Text style={styles.muted}>{t('pform.optionsHint')}</Text>
@@ -78,7 +79,7 @@ export function OptionsDialog({ start, existing, onClose, onGenerate }: { start:
             <Button title={t('common.cancel')} variant="outline" onPress={onClose} style={styles.flex} />
             <Button title={t('pform.generate')} disabled={!canGenerate(options.map((o, i) => ({ ...o, values: (draft[i] ?? '').trim() ? [...o.values, { id: 'draft', value: draft[i]! }] : o.values })))} onPress={generate} style={styles.flex} />
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardView>
       </SafeAreaView>
     </Modal>
   );

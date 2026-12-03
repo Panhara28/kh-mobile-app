@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, FlatList, Image, Modal, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Modal, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { Text } from '@/ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatMoney } from '@/lib/money';
@@ -12,7 +13,7 @@ import { RETURN_PAGE, returnCode, returnHistory, returnImage, returnProduct, ret
 import { useSession } from '@/lib/session';
 import { useBranch } from '@/lib/use-branch';
 import { Badge, Button, Card, Chip } from '@/ui/components';
-import { ScreenHeader } from '@/ui/screen-header';
+import { ScreenHeader, useCollapsingHeader } from '@/ui/screen-header';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states';
 import { StaleBanner } from '@/ui/sync-status';
 import { colors, font, radius, space } from '@/ui/theme';
@@ -23,6 +24,7 @@ import { colors, font, radius, space } from '@/ui/theme';
  * put back in stock. Putting back needs the server.
  */
 export default function ReturnsScreen() {
+  const { scrollY, onScroll } = useCollapsingHeader();
   const { t } = useTranslation();
   const { api } = useSession();
   const { data, state } = useOffline();
@@ -76,7 +78,7 @@ export default function ReturnsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader title={t('more.returns')} />
+      <ScreenHeader scrollY={scrollY} title={t('more.returns')} />
       <View style={styles.filters}>
         <View style={styles.row}>
           <Chip label={t('returns.tab_returned')} selected={tab === 'returned'} onPress={() => setTab('returned')} />
@@ -89,7 +91,9 @@ export default function ReturnsScreen() {
       ) : error && rows.length === 0 ? (
         <ErrorState error={error} onRetry={() => void load(0)} />
       ) : (
-        <FlatList
+        <Animated.FlatList
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           data={rows}
           keyExtractor={(r, i) => r.id ?? String(i)}
           contentContainerStyle={styles.list}

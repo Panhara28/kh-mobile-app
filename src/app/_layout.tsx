@@ -30,7 +30,8 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return <BrandSplash />;
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      {/* every screen starts with the blue header, so the status bar icons are white */}
+      <StatusBar style="light" />
       <SessionProvider>
         <OfflineProvider>
           <Navigator />

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addResource, createRoleBody, removeResource, resourceLabel, togglePermission, toRoles, updateRoleBody, validateRoleName, type Permissions, type Role, type RoleRow } from '@/lib/accessibility';
@@ -137,7 +138,7 @@ export default function AccessibilityScreen() {
       <Modal visible={!!adding} animationType="slide" onRequestClose={() => setAdding(null)}>
         <View style={[styles.modal, { paddingTop: insets.top }]}>
           <Text style={styles.modalTitle}>{t('acc.newRole')}</Text>
-          <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <KeyboardView style={styles.flex}>
             <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
               <Text style={styles.muted}>{t('acc.newRoleHint')}</Text>
               {adding ? (
@@ -155,7 +156,7 @@ export default function AccessibilityScreen() {
                 </>
               ) : null}
             </ScrollView>
-          </KeyboardAvoidingView>
+          </KeyboardView>
           <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
             <Button title={t('common.cancel')} variant="outline" onPress={() => setAdding(null)} style={styles.flex} />
             <Button title={t('acc.createRole')} loading={busy === 'new'} onPress={create} style={styles.flex} />

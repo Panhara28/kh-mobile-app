@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, Image, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { Text } from '@/ui/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatMoney } from '@/lib/money';
@@ -9,7 +10,7 @@ import { MOVEMENT_PAGE, MOVEMENT_TYPES, movementAmount, movementDate, movementIm
 import { useSession } from '@/lib/session';
 import { useBranch } from '@/lib/use-branch';
 import { Badge, Card, Chip } from '@/ui/components';
-import { ScreenHeader } from '@/ui/screen-header';
+import { ScreenHeader, useCollapsingHeader } from '@/ui/screen-header';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states';
 import { StaleBanner } from '@/ui/sync-status';
 import { colors, font, radius, space } from '@/ui/theme';
@@ -20,6 +21,7 @@ import { colors, font, radius, space } from '@/ui/theme';
  * quantity and amount (cost per unit × quantity).
  */
 export default function StockMovementsScreen() {
+  const { scrollY, onScroll } = useCollapsingHeader();
   const { t } = useTranslation();
   const { api } = useSession();
   const { data, state } = useOffline();
@@ -67,7 +69,7 @@ export default function StockMovementsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader title={t('more.stockMovements')} />
+      <ScreenHeader scrollY={scrollY} title={t('more.stockMovements')} />
       <View style={styles.filters}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           <Chip label={t('stock.all')} selected={type === ''} onPress={() => setType('')} />
@@ -82,7 +84,9 @@ export default function StockMovementsScreen() {
       ) : error && rows.length === 0 ? (
         <ErrorState error={error} onRetry={() => void load(0)} />
       ) : (
-        <FlatList
+        <Animated.FlatList
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           data={rows}
           keyExtractor={(m, i) => m.id ?? String(i)}
           contentContainerStyle={styles.list}

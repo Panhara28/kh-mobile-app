@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Modal, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Modal, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchAllPages, type SupplierRow } from '@/lib/catalog';
@@ -12,7 +14,7 @@ import { emptyPriceForm, hasFilters, PAGE, priceCreateBody, priceFormOf, priceIm
 import { useBranch } from '@/lib/use-branch';
 import { Badge, Button, Card, Chip, Input } from '@/ui/components';
 import { NumInput } from '@/ui/product-form/parts';
-import { ScreenHeader } from '@/ui/screen-header';
+import { ScreenHeader, useCollapsingHeader } from '@/ui/screen-header';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states';
 import { StaleBanner } from '@/ui/sync-status';
 import { VariantPicker } from '@/ui/variant-picker';
@@ -24,6 +26,7 @@ import { colors, font, radius, space } from '@/ui/theme';
  * product, filter by supplier and product, order by price, add, edit (price and scheduled price) and delete.
  */
 export default function SupplierPricesScreen() {
+  const { scrollY, onScroll } = useCollapsingHeader();
   const { t } = useTranslation();
   const { api, user } = useSession();
   const { data, state } = useOffline();
@@ -150,7 +153,7 @@ export default function SupplierPricesScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader title={t('more.supplierPrices')} right={mayAdd ? <Button title={`+ ${t('sprice.add')}`} size="sm" onPress={() => { setProblem(null); setEditing({ id: null, form: emptyPriceForm() }); }} /> : undefined} />
+      <ScreenHeader scrollY={scrollY} title={t('more.supplierPrices')} right={mayAdd ? <Button title={`+ ${t('sprice.add')}`} size="sm" onPress={() => { setProblem(null); setEditing({ id: null, form: emptyPriceForm() }); }} /> : undefined} />
       <View style={styles.filters}>
         <Input value={typed} onChangeText={setTyped} placeholder={t('sprice.search')} autoCorrect={false} accessibilityLabel={t('sprice.search')} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
@@ -177,7 +180,9 @@ export default function SupplierPricesScreen() {
       ) : error && rows.length === 0 ? (
         <ErrorState error={error} onRetry={() => void load(0)} />
       ) : (
-        <FlatList
+        <Animated.FlatList
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           data={listed}
           keyExtractor={(p, i) => p.id ?? String(i)}
           contentContainerStyle={styles.list}
@@ -229,7 +234,7 @@ export default function SupplierPricesScreen() {
       <Modal visible={!!editing} animationType="slide" onRequestClose={() => setEditing(null)}>
         <SafeAreaView style={styles.safe}>
           {editing && f ? (
-            <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <KeyboardView style={styles.flex}>
               <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
                 <Text style={styles.title}>{editing.id ? t('sprice.editTitle') : t('sprice.createTitle')}</Text>
                 <Text style={styles.muted}>{t('sprice.formHint')}</Text>
@@ -264,7 +269,7 @@ export default function SupplierPricesScreen() {
                 <Button title={t('common.cancel')} variant="outline" onPress={() => setEditing(null)} style={styles.flex} />
                 <Button title={t('customize.save')} loading={busy} onPress={save} style={styles.flex} />
               </View>
-            </KeyboardAvoidingView>
+            </KeyboardView>
           ) : null}
         </SafeAreaView>
       </Modal>

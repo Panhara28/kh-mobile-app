@@ -1,7 +1,8 @@
 import * as Crypto from 'expo-crypto';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { KhPosApi } from '@/lib/api';
@@ -102,7 +103,7 @@ export function PoFormScreen({ api, warehouseId, initial, onSaved, onCancel }: {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScreenHeader title={editing ? t('po.editTitle') : t('po.createTitle')} />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardView style={styles.flex}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Card style={styles.card}>
             <Text style={styles.section}>{t('po.supplier')}</Text>
@@ -165,7 +166,7 @@ export function PoFormScreen({ api, warehouseId, initial, onSaved, onCancel }: {
             </View>
           </Card>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
         <Button title={t('common.cancel')} variant="outline" onPress={onCancel} disabled={busy} style={styles.flex} />
         <Button title={editing ? t('po.update') : t('po.create')} loading={busy} onPress={save} style={styles.flex} />

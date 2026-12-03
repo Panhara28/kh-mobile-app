@@ -1,7 +1,8 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Shift } from '@/lib/api';
@@ -98,7 +99,7 @@ export default function ShiftScreen() {
       {!loaded ? (
         error ? <ErrorState error={error} onRetry={() => void reload()} /> : <LoadingState />
       ) : (
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardView style={styles.flex}>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             {shift ? (
               <Card style={styles.card}>
@@ -173,7 +174,7 @@ export default function ShiftScreen() {
 
             <ShiftList reloadKey={syncVersion * 1000 + listVersion} />
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardView>
       )}
     </SafeAreaView>
   );

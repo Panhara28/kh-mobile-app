@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, FlatList, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { Text } from '@/ui/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { DateRange } from '@/lib/dates';
@@ -18,7 +19,7 @@ import { useBranch } from '@/lib/use-branch';
 import { useShift } from '@/lib/use-shift';
 import { Badge, Button, Card, Chip, Input } from '@/ui/components';
 import { DateRangeBar } from '@/ui/date-range-bar';
-import { ScreenHeader } from '@/ui/screen-header';
+import { ScreenHeader, useCollapsingHeader } from '@/ui/screen-header';
 import { TabBar, TAB_BAR_SPACE } from '@/ui/tab-bar';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states';
 import { StaleBanner } from '@/ui/sync-status';
@@ -42,6 +43,7 @@ function dateAndTime(value: string | null | undefined): { date: string; time: st
  * or reversed to a draft.
  */
 export default function OrdersScreen() {
+  const { scrollY, onScroll } = useCollapsingHeader();
   const { t } = useTranslation();
   const { api, user } = useSession();
   const { data, state } = useOffline();
@@ -225,7 +227,7 @@ export default function OrdersScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader title={t('orders.title')} right={mayOpenTables ? <Button title={`+ ${t('orders.newOrder')}`} size="sm" onPress={() => router.push('/tables')} /> : undefined} />
+      <ScreenHeader scrollY={scrollY} title={t('orders.title')} right={mayOpenTables ? <Button title={`+ ${t('orders.newOrder')}`} size="sm" onPress={() => router.push('/tables')} /> : undefined} />
       <DateRangeBar key={rangeKey} initial="today" onChange={(r) => setRange(r)} />
       <View style={styles.filters}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -259,7 +261,9 @@ export default function OrdersScreen() {
       ) : error && orders.length === 0 ? (
         <ErrorState error={error} onRetry={() => void load(0)} />
       ) : (
-        <FlatList
+        <Animated.FlatList
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           data={orders}
           keyExtractor={(o) => o.orderId}
           contentContainerStyle={styles.list}

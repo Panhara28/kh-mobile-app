@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CheckoutPayment, PaymentMethod } from '@/lib/api';
@@ -69,7 +70,7 @@ export function CheckoutSheet({
           </Pressable>
         </View>
 
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardView style={styles.flex}>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <Card style={styles.card}>
               <Text style={styles.muted}>{t('checkout.exchangeRate', { rate: exchangeRate.toLocaleString('en-US') })}</Text>
@@ -132,7 +133,7 @@ export function CheckoutSheet({
 
             <Button title={`+ ${t('checkout.addPayment')}`} variant="outline" onPress={() => setPayments((prev) => [...prev, newPayment()])} />
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardView>
 
         <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
           <Button

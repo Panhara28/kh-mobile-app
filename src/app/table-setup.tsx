@@ -1,7 +1,8 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, KeyboardAvoidingView, Modal, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Modal, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RestaurantTable, Setting, TableInput } from '@/lib/api';
@@ -154,7 +155,7 @@ export default function TableSetupScreen() {
       <Modal visible={!!editing} animationType="slide" onRequestClose={() => setEditing(null)}>
         <View style={[styles.modal, { paddingTop: insets.top }]}>
           <Text style={styles.modalTitle}>{editing?.id ? t('tableSetup.edit') : t('tableSetup.add')}</Text>
-          <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <KeyboardView style={styles.flex}>
             <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
               {form ? (
                 <>
@@ -168,7 +169,7 @@ export default function TableSetupScreen() {
                 </>
               ) : null}
             </ScrollView>
-          </KeyboardAvoidingView>
+          </KeyboardView>
           <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
             <Button title={t('common.cancel')} variant="outline" onPress={() => setEditing(null)} style={styles.flex} />
             <Button title={t('customize.save')} loading={busy} onPress={() => void save()} style={styles.flex} />

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/ui/text';
 import { Button, Field } from './components';
-import { colors, font, radius, space } from './theme';
+import { colors, font, space } from './theme';
 
 /**
  * "Table + Tag" style: seat a new group at a table, like the web "Seat a group" dialog. The tag is suggested (the
@@ -40,7 +41,7 @@ export function SeatGroupSheet({
 
   return (
     <Modal visible animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardView style={styles.backdrop}>
         <Pressable style={styles.flex} onPress={onClose} accessibilityLabel={t('common.cancel')} />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + space.lg }]}>
           <View style={styles.handle} />
@@ -57,7 +58,7 @@ export function SeatGroupSheet({
           <Button title={t('seatGroup.seat')} size="lg" loading={busy} disabled={!!tagProblem || guestsBad} onPress={() => onSeat(String(n), g)} />
           <Button title={t('common.cancel')} variant="ghost" onPress={onClose} />
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardView>
     </Modal>
   );
 }
@@ -65,7 +66,7 @@ export function SeatGroupSheet({
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)' },
   flex: { flex: 1 },
-  sheet: { padding: space.lg, gap: space.md, backgroundColor: colors.card, borderTopLeftRadius: radius.lg * 2, borderTopRightRadius: radius.lg * 2 },
+  sheet: { padding: space.lg, gap: space.md, backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border },
   title: { fontSize: font.heading, fontWeight: '800', color: colors.foreground },
   subtitle: { fontSize: font.small, color: colors.mutedForeground, marginTop: -space.sm },

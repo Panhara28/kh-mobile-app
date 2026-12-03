@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Image, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatMoney } from '@/lib/money';
@@ -110,7 +111,7 @@ export default function ReplenishmentSuggestScreen() {
       {list.length === 0 ? (
         <EmptyState title={t('rep.noSuggestion')} />
       ) : (
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardView style={styles.flex}>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <Text style={styles.muted}>{t('rep.suggestHelp')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -186,7 +187,7 @@ export default function ReplenishmentSuggestScreen() {
             </View>
             <Button title={t('po.create')} loading={busy} disabled={sel.length === 0} onPress={create} style={styles.flex} />
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardView>
       )}
     </SafeAreaView>
   );

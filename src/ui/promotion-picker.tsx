@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { buildLines, defaultChoices, rewardLabel, type PromotionCandidate, type PromotionLine, type PromotionSlot, type SummaryLabels } from '@/lib/promotion-set';
@@ -39,7 +40,7 @@ export function PromotionPicker({
     <Modal visible animationType="slide" onRequestClose={onCancel}>
       <View style={[styles.page, { paddingTop: insets.top }]}>
         <Text style={styles.title}>{t('promo.pickerTitle', { title })}</Text>
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardView style={styles.flex}>
           <ScrollView contentContainerStyle={styles.body}>
             <Text style={styles.hint}>{t('promo.pickerHint')}</Text>
             {slots.map((slot, index) => {
@@ -81,7 +82,7 @@ export function PromotionPicker({
               );
             })}
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardView>
         <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
           <Button title={t('common.cancel')} variant="outline" onPress={onCancel} style={styles.flex} />
           <Button title={t('promo.addSet')} disabled={!lines} onPress={() => lines && onAdd(lines)} style={styles.flex} />

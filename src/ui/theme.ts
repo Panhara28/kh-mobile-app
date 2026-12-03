@@ -33,18 +33,13 @@ export const colors = {
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
 
-/** Web --radius is 0.5rem; cards use rounded-xl. */
-export const radius = { sm: 6, md: 8, lg: 12, full: 999 } as const;
+/** Corner rounding, the same everywhere (Home and Login set the look): small parts, controls, cards. */
+export const radius = { sm: 8, md: 12, lg: 16, full: 999 } as const;
 
 /** Khmer script needs extra line height so stacked vowels aren't clipped. */
 export const font = { small: 13, body: 15, title: 18, heading: 22, lineHeight: 22 } as const;
 
+/** A soft lift for cards (the same on Android and iPhone). */
 export const shadow = {
-  card: {
-    shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
-  },
+  card: { boxShadow: '0px 1px 3px rgba(16, 24, 40, 0.06), 0px 1px 2px rgba(16, 24, 40, 0.04)' },
 } as const;

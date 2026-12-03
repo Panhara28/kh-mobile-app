@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchAllPages, type CategoryRow } from '@/lib/catalog';
@@ -92,7 +93,7 @@ export default function PromotionSetScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScreenHeader title={isNew ? t('promo.new') : form.title} />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardView style={styles.flex}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Card style={styles.card}>
             <Input value={form.title} onChangeText={(v) => set('title', v)} placeholder={t('promo.title')} accessibilityLabel={t('promo.title')} />
@@ -168,7 +169,7 @@ export default function PromotionSetScreen() {
             />
           ) : null}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardView>
       {canSave ? (
         <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
           <Button title={t('common.cancel')} variant="outline" onPress={() => router.back()} style={styles.flex} />

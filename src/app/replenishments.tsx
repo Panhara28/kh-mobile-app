@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { Text } from '@/ui/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { can } from '@/lib/line';
@@ -12,7 +13,7 @@ import { useRecordRows, useRecordWriter } from '@/lib/offline/use-record';
 import { otherBranch, REP_PAGE, repActions, repCode, repFilters, repListQuery, repTone, type RepRow, type RepStatus } from '@/lib/replenishment';
 import { useSession } from '@/lib/session';
 import { Badge, Button, Card, Chip } from '@/ui/components';
-import { ScreenHeader } from '@/ui/screen-header';
+import { ScreenHeader, useCollapsingHeader } from '@/ui/screen-header';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states';
 import { StaleBanner } from '@/ui/sync-status';
 import { colors, font, radius, space } from '@/ui/theme';
@@ -22,6 +23,7 @@ import { colors, font, radius, space } from '@/ui/theme';
  * delete drafts); another branch sees what is sent to it. Details open the replenishment.
  */
 export default function ReplenishmentsScreen() {
+  const { scrollY, onScroll } = useCollapsingHeader();
   const { t } = useTranslation();
   const { api, user } = useSession();
   const { data, state } = useOffline();
@@ -94,7 +96,7 @@ export default function ReplenishmentsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader title={t('more.replenishment')} right={isMain ? <View style={styles.headRight}><Button title={t('rep.suggestions')} variant="outline" size="sm" onPress={() => router.push('/replenishment/suggest')} />{mayAdd ? <Button title={`+ ${t('rep.addNew')}`} size="sm" onPress={() => router.push({ pathname: '/replenishment/[id]', params: { id: 'new' } })} /> : null}</View> : undefined} />
+      <ScreenHeader scrollY={scrollY} title={t('more.replenishment')} right={isMain ? <View style={styles.headRight}><Button title={t('rep.suggestions')} variant="outline" size="sm" onPress={() => router.push('/replenishment/suggest')} />{mayAdd ? <Button title={`+ ${t('rep.addNew')}`} size="sm" onPress={() => router.push({ pathname: '/replenishment/[id]', params: { id: 'new' } })} /> : null}</View> : undefined} />
       <View style={styles.filters}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           <Chip label={t('orders.all')} selected={status === ''} onPress={() => setStatus('')} />
@@ -109,7 +111,9 @@ export default function ReplenishmentsScreen() {
       ) : error && rows.length === 0 ? (
         <ErrorState error={error} onRetry={() => void load(0)} />
       ) : (
-        <FlatList
+        <Animated.FlatList
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           data={listed}
           keyExtractor={(p) => p.id}
           contentContainerStyle={styles.list}

@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { Text } from '@/ui/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { can } from '@/lib/line';
@@ -12,7 +13,7 @@ import { useRecordRows, useRecordWriter } from '@/lib/offline/use-record';
 import { PO_STATUSES, poQuery, receivedText, rowActions, statusTone, type PoRow, type PoStatus } from '@/lib/purchase';
 import { useSession } from '@/lib/session';
 import { Badge, Button, Card, Chip } from '@/ui/components';
-import { ScreenHeader } from '@/ui/screen-header';
+import { ScreenHeader, useCollapsingHeader } from '@/ui/screen-header';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states';
 import { StaleBanner } from '@/ui/sync-status';
 import { colors, font, radius, space } from '@/ui/theme';
@@ -21,6 +22,7 @@ const PAGE = 30;
 
 /** Purchase orders like the kh-pos web page: filter by status, open one, or make a new one. */
 export default function PurchaseOrdersScreen() {
+  const { scrollY, onScroll } = useCollapsingHeader();
   const { t } = useTranslation();
   const { api, user } = useSession();
   const { data, state } = useOffline();
@@ -92,7 +94,7 @@ export default function PurchaseOrdersScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader title={t('more.purchaseOrders')} right={can(user, 'purchase-order', 'create') ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => router.push({ pathname: '/purchase-order/[id]', params: { id: 'new' } })} /> : undefined} />
+      <ScreenHeader scrollY={scrollY} title={t('more.purchaseOrders')} right={can(user, 'purchase-order', 'create') ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => router.push({ pathname: '/purchase-order/[id]', params: { id: 'new' } })} /> : undefined} />
       <View style={styles.filters}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           <Chip label={t('orders.all')} selected={status === ''} onPress={() => setStatus('')} />
@@ -107,7 +109,9 @@ export default function PurchaseOrdersScreen() {
       ) : error && rows.length === 0 ? (
         <ErrorState error={error} onRetry={() => void load(0)} />
       ) : (
-        <FlatList
+        <Animated.FlatList
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           data={listed}
           keyExtractor={(p) => p.id}
           contentContainerStyle={styles.list}

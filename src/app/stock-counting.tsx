@@ -1,7 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fetchAllPages } from '@/lib/catalog';
@@ -128,7 +129,7 @@ export default function StockCountingScreen() {
       <ScreenHeader title={t('more.stockCounting')} />
       {staleAt !== false ? <StaleBanner savedAt={staleAt} /> : null}
       {waiting > 0 ? <Text style={styles.waiting}>{t('offline.waitingNote', { count: waiting })}</Text> : null}
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardView style={styles.flex}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.chips}>
             {STOCK_MODES.map((m) => (
@@ -209,7 +210,7 @@ export default function StockCountingScreen() {
             </>
           ) : null}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardView>
       {picking ? (
         <VariantPicker
           api={api}

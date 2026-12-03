@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
   banner: { backgroundColor: colors.warningBg, paddingHorizontal: space.md, paddingVertical: 6 },
   bannerText: { fontSize: 12, color: colors.warning, textAlign: 'center' },
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.background, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: space.lg, gap: space.sm, maxHeight: '85%' },
+  sheet: { backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: space.lg, gap: space.sm, maxHeight: '85%' },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sheetTitle: { fontSize: font.heading, fontWeight: '700', color: colors.foreground },
   close: { fontSize: 18, color: colors.mutedForeground, padding: 4 },

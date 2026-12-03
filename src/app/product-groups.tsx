@@ -1,7 +1,9 @@
 import * as Crypto from 'expo-crypto';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchAllPages } from '@/lib/catalog';
@@ -13,7 +15,7 @@ import { deleteSteps, emptyGroup, groupForm, groupListQuery, GROUP_PAGE, heldLab
 import { useSession } from '@/lib/session';
 import { dateOnly } from '@/lib/suppliers';
 import { Badge, Button, Card, Chip, Input } from '@/ui/components';
-import { ScreenHeader } from '@/ui/screen-header';
+import { ScreenHeader, useCollapsingHeader } from '@/ui/screen-header';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states';
 import { StaleBanner } from '@/ui/sync-status';
 import { VariantPicker } from '@/ui/variant-picker';
@@ -25,6 +27,7 @@ import { colors, font, radius, space } from '@/ui/theme';
  * its branches, exactly as the web form does. Needs the server to save.
  */
 export default function ProductGroupsScreen() {
+  const { scrollY, onScroll } = useCollapsingHeader();
   const { t } = useTranslation();
   const { api, user } = useSession();
   const { data, state } = useOffline();
@@ -166,7 +169,7 @@ export default function ProductGroupsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader title={t('more.productGroups')} right={mayAdd ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => open(null)} /> : undefined} />
+      <ScreenHeader scrollY={scrollY} title={t('more.productGroups')} right={mayAdd ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => open(null)} /> : undefined} />
       <View style={styles.filters}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
           <Chip label={t('groups.allWarehouses')} selected={warehouseId === ''} onPress={() => setWarehouseId('')} />
@@ -183,7 +186,9 @@ export default function ProductGroupsScreen() {
       ) : error && groups.length === 0 ? (
         <ErrorState error={error} onRetry={() => void load(0)} />
       ) : (
-        <FlatList
+        <Animated.FlatList
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           data={listed}
           keyExtractor={(g) => g.groupId}
           contentContainerStyle={styles.list}
@@ -224,7 +229,7 @@ export default function ProductGroupsScreen() {
       <Modal visible={!!e} animationType="slide" onRequestClose={() => setEditing(null)}>
         <SafeAreaView style={styles.safe}>
           {e ? (
-            <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <KeyboardView style={styles.flex}>
               <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
                 <Text style={styles.section}>{t('groups.general')}</Text>
                 <Text style={styles.label}>{t('groups.name')}</Text>
@@ -260,7 +265,7 @@ export default function ProductGroupsScreen() {
                 <Button title={t('common.cancel')} variant="outline" onPress={() => setEditing(null)} disabled={busy} style={styles.flex} />
                 <Button title={busy ? t('groups.saving') : e.row ? t('groups.update') : t('groups.create')} loading={busy} onPress={save} style={styles.flex} />
               </View>
-            </KeyboardAvoidingView>
+            </KeyboardView>
           ) : null}
           {picking && e ? (
             <VariantPicker

@@ -2,7 +2,9 @@ import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, FlatList, Image, KeyboardAvoidingView, Modal, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Image, Modal, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchAllPages } from '@/lib/catalog';
@@ -15,7 +17,7 @@ import { dateOnly, orNA } from '@/lib/suppliers';
 import { Badge, Button, Card, Input } from '@/ui/components';
 import { ToggleRow } from '@/ui/product-form/parts';
 import { pictureValue } from '@/lib/offline/uploads';
-import { ScreenHeader } from '@/ui/screen-header';
+import { ScreenHeader, useCollapsingHeader } from '@/ui/screen-header';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states';
 import { StaleBanner } from '@/ui/sync-status';
 import { colors, font, radius, space } from '@/ui/theme';
@@ -25,6 +27,7 @@ import { colors, font, radius, space } from '@/ui/theme';
  * address, created date), add with a picture, location and the manager's login, edit, and delete (asked first).
  */
 export default function BranchesScreen() {
+  const { scrollY, onScroll } = useCollapsingHeader();
   const { t } = useTranslation();
   const { api, user } = useSession();
   const { data, state } = useOffline();
@@ -160,12 +163,14 @@ export default function BranchesScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader title={t('more.branches')} right={mayAdd ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => open(null)} /> : undefined} />
+      <ScreenHeader scrollY={scrollY} title={t('more.branches')} right={mayAdd ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => open(null)} /> : undefined} />
       {staleAt !== false ? <StaleBanner savedAt={staleAt} /> : null}
       {rows === null ? (
         error ? <ErrorState error={error} onRetry={() => void load()} /> : <LoadingState />
       ) : (
-        <FlatList
+        <Animated.FlatList
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           data={listed ?? undefined}
           keyExtractor={(b, i) => b.id ?? String(i)}
           contentContainerStyle={styles.list}
@@ -198,7 +203,7 @@ export default function BranchesScreen() {
       <Modal visible={!!editing} animationType="slide" onRequestClose={() => setEditing(null)}>
         <SafeAreaView style={styles.safe}>
           {editing && f ? (
-            <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <KeyboardView style={styles.flex}>
               <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
                 <Text style={styles.title}>{editing.row ? t('branches.editTitle') : t('branches.createTitle')}</Text>
                 <Text style={styles.muted}>{editing.row ? t('branches.editHint') : t('branches.createHint')}</Text>
@@ -266,7 +271,7 @@ export default function BranchesScreen() {
                 <Button title={t('common.cancel')} variant="outline" onPress={() => setEditing(null)} disabled={busy || uploading} style={styles.flex} />
                 <Button title={editing.row ? t('branches.update') : t('branches.create')} loading={busy} disabled={uploading} onPress={save} style={styles.flex} />
               </View>
-            </KeyboardAvoidingView>
+            </KeyboardView>
           ) : null}
         </SafeAreaView>
       </Modal>

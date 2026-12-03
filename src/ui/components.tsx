@@ -54,7 +54,7 @@ export function Button({
         styles.button,
         sizes[size],
         { backgroundColor: v.bg, borderColor: v.border },
-        (pressed || inactive) && { opacity: 0.6 },
+        inactive ? { opacity: 0.5 } : pressed && { opacity: 0.75 },
         style,
       ]}
     >
@@ -84,9 +84,9 @@ const brandVariants = {
 } as const;
 
 const sizes = StyleSheet.create({
-  sm: { minHeight: 34, paddingHorizontal: space.md },
-  md: { minHeight: 42, paddingHorizontal: space.lg },
-  lg: { minHeight: 50, paddingHorizontal: space.xl },
+  sm: { minHeight: 36, paddingHorizontal: space.md },
+  md: { minHeight: 46, paddingHorizontal: space.lg },
+  lg: { minHeight: 52, paddingHorizontal: space.xl },
 });
 
 /** Category chip in the menu's horizontal bar (web: Button default/outline, size sm). */
@@ -137,12 +137,24 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
+/** Filled text box; its border turns BongIT blue while it has focus (like the login fields). */
 export function Input(props: TextInputProps & { ref?: Ref<ComponentRef<typeof TextInput>> }) {
+  const [focused, setFocused] = useState(false);
   return (
     <TextInput
       placeholderTextColor={colors.mutedForeground}
+      selectionColor={colors.brandFrom}
+      cursorColor={colors.brandFrom}
       {...props}
-      style={[styles.input, props.style]}
+      onFocus={(e) => {
+        setFocused(true);
+        props.onFocus?.(e);
+      }}
+      onBlur={(e) => {
+        setFocused(false);
+        props.onBlur?.(e);
+      }}
+      style={[styles.input, focused && props.editable !== false && styles.inputFocused, props.style]}
     />
   );
 }
@@ -379,19 +391,19 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth * 2,
   },
-  buttonText: { fontSize: font.body, fontWeight: '600', lineHeight: font.lineHeight },
+  buttonText: { fontSize: font.body, fontWeight: '700', lineHeight: font.lineHeight },
   buttonTextSm: { fontSize: font.small },
   chip: {
-    paddingHorizontal: space.md,
+    paddingHorizontal: 14,
     height: 34,
     justifyContent: 'center',
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.background,
   },
   chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: font.small, fontWeight: '500', color: colors.foreground },
+  chipText: { fontSize: font.small, fontWeight: '600', color: colors.foreground },
   chipTextSelected: { color: colors.primaryForeground },
   badge: {
     alignSelf: 'flex-start',
@@ -403,17 +415,18 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 12, fontWeight: '600' },
   card: { backgroundColor: colors.card, borderRadius: radius.lg, overflow: 'hidden', ...shadow.card },
   input: {
-    minHeight: 42,
-    borderWidth: 1,
-    borderColor: colors.border,
+    minHeight: 48,
+    borderWidth: 1.5,
+    borderColor: '#e6e8ef',
     borderRadius: radius.md,
-    paddingHorizontal: space.md,
+    paddingHorizontal: 14,
     fontSize: font.body,
     color: colors.foreground,
-    backgroundColor: colors.background,
+    backgroundColor: '#f6f7fb',
   },
+  inputFocused: { borderColor: colors.brandFrom, backgroundColor: colors.background },
   field: { gap: 6 },
-  label: { fontSize: font.small, fontWeight: '500', color: colors.foreground },
+  label: { fontSize: font.small, fontWeight: '600', color: '#3f4554' },
   inputError: { borderColor: colors.destructive },
   inputWithRight: { paddingRight: 48 },
   inputRight: { position: 'absolute', right: 0, top: 0, bottom: 0, justifyContent: 'center' },

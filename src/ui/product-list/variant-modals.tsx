@@ -2,7 +2,8 @@ import { useRecordWriter } from '@/lib/offline/use-record';
 import * as Print from 'expo-print';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, FlatList, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { KhPosApi } from '@/lib/api';
@@ -28,9 +29,9 @@ function Shell({ title, onClose, children, footer }: { title: string; onClose: (
           </Text>
           <Button title={t('common.close')} variant="ghost" size="sm" onPress={onClose} />
         </View>
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardView style={styles.flex}>
           {children}
-        </KeyboardAvoidingView>
+        </KeyboardView>
         {footer ? <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>{footer}</View> : null}
       </SafeAreaView>
     </Modal>

@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, FlatList, Image, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { Text } from '@/ui/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fetchAllPages, type CategoryRow, type SupplierRow } from '@/lib/catalog';
@@ -33,7 +34,7 @@ import { useSession } from '@/lib/session';
 import { useBranch } from '@/lib/use-branch';
 import { Badge, Button, Card, Chip, Input } from '@/ui/components';
 import { LabelModal, SupplierPriceModal, TransactionsModal } from '@/ui/product-list/variant-modals';
-import { ScreenHeader } from '@/ui/screen-header';
+import { ScreenHeader, useCollapsingHeader } from '@/ui/screen-header';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states';
 import { StaleBanner } from '@/ui/sync-status';
 import { colors, font, radius, space } from '@/ui/theme';
@@ -50,6 +51,7 @@ type Open = { kind: 'menu' | 'transaction' | 'supplierPrice' | 'label' | 'compon
  * product groups can switch For Sale, a variant's visibility and its menu tags for itself.
  */
 export default function ProductsScreen() {
+  const { scrollY, onScroll } = useCollapsingHeader();
   const { t } = useTranslation();
   const { api, user } = useSession();
   const { data, state } = useOffline();
@@ -309,7 +311,7 @@ export default function ProductsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader
+      <ScreenHeader scrollY={scrollY}
         title={t('more.products')}
         right={
           mayAdd ? (
@@ -347,7 +349,9 @@ export default function ProductsScreen() {
       ) : error && items.length === 0 ? (
         <ErrorState error={error} onRetry={() => void load(0)} />
       ) : (
-        <FlatList
+        <Animated.FlatList
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           data={items}
           keyExtractor={(p) => p.id}
           contentContainerStyle={styles.list}
@@ -418,5 +422,5 @@ const styles = StyleSheet.create({
   more: { marginVertical: space.lg },
   headerButtons: { flexDirection: 'row', gap: 6 },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.card, padding: space.md, gap: space.sm, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
+  sheet: { backgroundColor: colors.card, padding: space.md, gap: space.sm, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
 });

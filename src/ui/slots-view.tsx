@@ -1,7 +1,9 @@
 import * as Crypto from 'expo-crypto';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, RefreshControl, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { can } from '@/lib/line';
@@ -13,7 +15,7 @@ import { useSession } from '@/lib/session';
 import { dateOnly } from '@/lib/suppliers';
 import { Badge, Button, Card, Input } from './components';
 import { ToggleRow } from './product-form/parts';
-import { ScreenHeader } from './screen-header';
+import { ScreenHeader, useCollapsingHeader } from './screen-header';
 import { EmptyState, ErrorState, LoadingState } from './states';
 import { StaleBanner } from './sync-status';
 import { colors, font, radius, space } from './theme';
@@ -23,6 +25,7 @@ import { colors, font, radius, space } from './theme';
  * sales slot, created date), search, add and edit (name, For Replenishment), delete (asked first).
  */
 export function SlotsView({ warehouseId }: { warehouseId: string }) {
+  const { scrollY, onScroll } = useCollapsingHeader();
   const { t } = useTranslation();
   const { api, user } = useSession();
   const { data, state } = useOffline();
@@ -126,7 +129,7 @@ export function SlotsView({ warehouseId }: { warehouseId: string }) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader title={t('more.slots')} right={mayAdd ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => setEditing({ row: null, form: emptySlot() })} /> : undefined} />
+      <ScreenHeader scrollY={scrollY} title={t('more.slots')} right={mayAdd ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => setEditing({ row: null, form: emptySlot() })} /> : undefined} />
       <View style={styles.filters}>
         <Input value={typed} onChangeText={setTyped} placeholder={t('admin.search')} autoCorrect={false} accessibilityLabel={t('admin.search')} />
       </View>
@@ -136,7 +139,9 @@ export function SlotsView({ warehouseId }: { warehouseId: string }) {
       ) : error && rows.length === 0 ? (
         <ErrorState error={error} onRetry={() => void load(0)} />
       ) : (
-        <FlatList
+        <Animated.FlatList
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           data={listed}
           keyExtractor={(s, i) => s.id ?? String(i)}
           contentContainerStyle={styles.list}
@@ -172,7 +177,7 @@ export function SlotsView({ warehouseId }: { warehouseId: string }) {
       <Modal visible={!!editing} animationType="slide" onRequestClose={() => setEditing(null)}>
         <SafeAreaView style={styles.safe}>
           {editing && f ? (
-            <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <KeyboardView style={styles.flex}>
               <View style={styles.form}>
                 <Text style={styles.title}>{t('slots.info')}</Text>
                 <Text style={styles.label}>{t('branches.slotName')}</Text>
@@ -184,7 +189,7 @@ export function SlotsView({ warehouseId }: { warehouseId: string }) {
                 <Button title={t('common.cancel')} variant="outline" onPress={() => setEditing(null)} style={styles.flex} />
                 <Button title={t('slots.save')} disabled={!f.slotName.trim()} loading={busy} onPress={save} style={styles.flex} />
               </View>
-            </KeyboardAvoidingView>
+            </KeyboardView>
           ) : null}
         </SafeAreaView>
       </Modal>

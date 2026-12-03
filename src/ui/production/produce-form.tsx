@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Image, Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { KhPosApi } from '@/lib/api';
@@ -149,7 +150,7 @@ export function ProduceForm({
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={styles.safe}>
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardView style={styles.flex}>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <Text style={styles.title}>{t('production.addProducts')}</Text>
             <Card style={styles.card}>
@@ -255,7 +256,7 @@ export function ProduceForm({
             <Button title={t('common.cancel')} variant="outline" onPress={onClose} style={styles.flex} />
             <Button title={t('production.produce')} disabled={!!blocker} loading={busy} onPress={produce} style={styles.flex} />
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardView>
       </SafeAreaView>
       {picking ? <CompositePicker api={api} warehouseId={warehouseId} onClose={() => setPicking(false)} onPick={pick} /> : null}
       {scanning ? <LotDialog parts={parts} busy={busy} onCancel={() => setScanning(false)} onConfirm={() => void save()} /> : null}

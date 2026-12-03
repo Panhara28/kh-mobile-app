@@ -1,7 +1,8 @@
 import * as Crypto from 'expo-crypto';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { KhPosApi } from '@/lib/api';
@@ -154,7 +155,7 @@ export function RepFormScreen({ api, warehouseId, initial, initialPicking, onSav
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScreenHeader title={editing ? t('rep.editTitle') : t('rep.createTitle')} />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardView style={styles.flex}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Card style={styles.card}>
             <Text style={styles.section}>{t('rep.source')}</Text>
@@ -216,7 +217,7 @@ export function RepFormScreen({ api, warehouseId, initial, initialPicking, onSav
             </View>
           </Card>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
         <Button title={t('common.cancel')} variant="outline" onPress={onCancel} disabled={busy} style={styles.flex} />
         <Button title={t('customize.save')} loading={busy} disabled={checking} onPress={save} style={styles.flex} />

@@ -2,7 +2,9 @@ import * as Crypto from 'expo-crypto';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, FlatList, Image, KeyboardAvoidingView, Modal, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Image, Modal, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { KhPosApi } from '@/lib/api';
@@ -16,7 +18,7 @@ import { useSession } from '@/lib/session';
 import { useBranch } from '@/lib/use-branch';
 import { Badge, Button, Card, Chip, Input } from '@/ui/components';
 import { NumInput } from '@/ui/product-form/parts';
-import { ScreenHeader } from '@/ui/screen-header';
+import { ScreenHeader, useCollapsingHeader } from '@/ui/screen-header';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states';
 import { StaleBanner } from '@/ui/sync-status';
 import { VariantPicker } from '@/ui/variant-picker';
@@ -29,6 +31,7 @@ import { colors, font, radius, space } from '@/ui/theme';
  * chosen categories). The second tab, promotion sets, is its own screen.
  */
 export default function DiscountsScreen() {
+  const { scrollY, onScroll } = useCollapsingHeader();
   const { t } = useTranslation();
   const { api, user } = useSession();
   const { data, state } = useOffline();
@@ -123,7 +126,7 @@ export default function DiscountsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader title={t('more.discounts')} right={mayAdd ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => { setProblem(false); setEditing({ row: null, form: emptyDiscountForm() }); }} /> : undefined} />
+      <ScreenHeader scrollY={scrollY} title={t('more.discounts')} right={mayAdd ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => { setProblem(false); setEditing({ row: null, form: emptyDiscountForm() }); }} /> : undefined} />
       <View style={styles.tabs}>
         <Chip label={t('discounts.tabDiscounts')} selected onPress={() => undefined} />
         <Chip label={t('discounts.tabPromotionSets')} selected={false} onPress={() => router.replace('/promotion-sets' as never)} />
@@ -135,7 +138,9 @@ export default function DiscountsScreen() {
       {rows === null ? (
         error ? <ErrorState error={error} onRetry={() => void load()} /> : <LoadingState />
       ) : (
-        <FlatList
+        <Animated.FlatList
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           data={shown}
           keyExtractor={(d) => d.id}
           contentContainerStyle={styles.list}
@@ -169,7 +174,7 @@ export default function DiscountsScreen() {
       <Modal visible={!!editing} animationType="slide" onRequestClose={() => setEditing(null)}>
         <SafeAreaView style={styles.safe}>
           {editing && f ? (
-            <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <KeyboardView style={styles.flex}>
               <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
                 <Text style={styles.title}>{t('discounts.formTitle')}</Text>
                 <Text style={styles.muted}>{t('discounts.formHint')}</Text>
@@ -188,7 +193,7 @@ export default function DiscountsScreen() {
                 <Button title={t('common.cancel')} variant="outline" onPress={() => setEditing(null)} style={styles.flex} />
                 <Button title={t('customize.save')} loading={busy} onPress={save} style={styles.flex} />
               </View>
-            </KeyboardAvoidingView>
+            </KeyboardView>
           ) : null}
         </SafeAreaView>
       </Modal>

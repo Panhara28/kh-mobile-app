@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { RefreshControl, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { Text } from '@/ui/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatMoney } from '@/lib/money';
@@ -9,7 +10,7 @@ import { draftQuery, pickingKey, portions, type DraftOrder } from '@/lib/stock-f
 import { useSession } from '@/lib/session';
 import { useBranch } from '@/lib/use-branch';
 import { Badge, Button, Card, Input } from '@/ui/components';
-import { ScreenHeader } from '@/ui/screen-header';
+import { ScreenHeader, useCollapsingHeader } from '@/ui/screen-header';
 import { fetchPicking, TransferSheet } from '@/ui/picking-sheet';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states';
 import { StaleBanner } from '@/ui/sync-status';
@@ -23,6 +24,7 @@ import { colors, font, radius, space } from '@/ui/theme';
  * when the server is back (stock figures are those of the saved list; the server checks them when it receives it).
  */
 export default function StockFindingScreen() {
+  const { scrollY, onScroll } = useCollapsingHeader();
   const { t } = useTranslation();
   const { api } = useSession();
   const { data, state } = useOffline();
@@ -74,7 +76,7 @@ export default function StockFindingScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader title={t('more.stockFinding')} />
+      <ScreenHeader scrollY={scrollY} title={t('more.stockFinding')} />
       <View style={styles.filters}>
         <Text style={styles.muted}>{t('finding.help')}</Text>
         <Input value={typed} onChangeText={setTyped} placeholder={t('finding.search')} autoCorrect={false} accessibilityLabel={t('finding.search')} />
@@ -85,7 +87,9 @@ export default function StockFindingScreen() {
       ) : error && orders.length === 0 ? (
         <ErrorState error={error} onRetry={() => void load()} />
       ) : (
-        <FlatList
+        <Animated.FlatList
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           data={orders}
           keyExtractor={(o) => o.orderId}
           contentContainerStyle={styles.list}

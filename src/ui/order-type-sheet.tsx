@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { KhPosApi } from '@/lib/api';
@@ -92,7 +93,7 @@ export function OrderTypeSheet({
             <Text style={styles.close}>✕</Text>
           </Pressable>
         </View>
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardView style={styles.flex}>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <Segmented
               options={[
@@ -141,7 +142,7 @@ export function OrderTypeSheet({
               </>
             ) : null}
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardView>
         <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
           <Button title={t('orderType.apply')} size="lg" loading={busy} disabled={type === 'food_delivery' && !chosen} onPress={() => onApply(type, chosen)} />
         </View>

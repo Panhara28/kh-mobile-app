@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EMPTY_REGISTER, registerProblem, type RegisterForm } from '@/lib/register';
 import { KHPOS_MODE } from '@/lib/config';
@@ -76,7 +77,7 @@ export default function RegisterScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScreenHeader title={t('register.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardView style={styles.flex}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <Text style={styles.lead}>{t('register.text')}</Text>
           <Field label={t('register.storeName')} value={form.martName} onChangeText={set('martName')} />
@@ -96,7 +97,7 @@ export default function RegisterScreen() {
             </View>
           ) : null}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardView>
       <Modal visible={!!demo} transparent animationType="fade">
         <View style={styles.overlay}>
           <View style={styles.progressCard}>

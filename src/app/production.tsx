@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, Image, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, RefreshControl, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { Text } from '@/ui/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { can } from '@/lib/line';
@@ -12,7 +13,7 @@ import { pickSetting } from '@/lib/settings';
 import { useBranch } from '@/lib/use-branch';
 import { Badge, Button, Card } from '@/ui/components';
 import { ProduceForm } from '@/ui/production/produce-form';
-import { ScreenHeader } from '@/ui/screen-header';
+import { ScreenHeader, useCollapsingHeader } from '@/ui/screen-header';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states';
 import { StaleBanner } from '@/ui/sync-status';
 import { colors, font, radius, space } from '@/ui/theme';
@@ -22,6 +23,7 @@ import { colors, font, radius, space } from '@/ui/theme';
  * "+" button (needs create permission) for the Add Products sheet. Making stock needs the server.
  */
 export default function ProductionScreen() {
+  const { scrollY, onScroll } = useCollapsingHeader();
   const { t } = useTranslation();
   const { api, user } = useSession();
   const { data, state } = useOffline();
@@ -87,14 +89,16 @@ export default function ProductionScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader title={t('more.production')} right={mayAdd ? <Button title={`+ ${t('production.add')}`} size="sm" onPress={() => setAdding(true)} /> : undefined} />
+      <ScreenHeader scrollY={scrollY} title={t('more.production')} right={mayAdd ? <Button title={`+ ${t('production.add')}`} size="sm" onPress={() => setAdding(true)} /> : undefined} />
       {staleAt !== false ? <StaleBanner savedAt={staleAt} /> : null}
       {loading ? (
         <LoadingState />
       ) : error && rows.length === 0 ? (
         <ErrorState error={error} onRetry={() => void load(0)} />
       ) : (
-        <FlatList
+        <Animated.FlatList
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           data={rows}
           keyExtractor={(r, i) => r.id ?? String(i)}
           contentContainerStyle={styles.list}

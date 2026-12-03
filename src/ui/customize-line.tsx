@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CountableStatus, KhPosApi, MenuProduct, OrderLine, PromotionOption, StaffUser, StatusMove } from '@/lib/api';
@@ -245,7 +246,7 @@ export function CustomizeLine({
             <Text style={styles.closeText}>✕</Text>
           </Pressable>
         </View>
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardView style={styles.flex}>
           <ScrollView
             contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xl }]}
             keyboardShouldPersistTaps="handled"
@@ -456,7 +457,7 @@ export function CustomizeLine({
               )}
             </Card>
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardView>
       </View>
     </Modal>
   );

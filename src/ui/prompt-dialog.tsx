@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { Button, Field } from './components';
 import { colors, font, radius, space } from './theme';
@@ -33,7 +34,7 @@ export function PromptDialog({
   const [values, setValues] = useState<Record<string, string>>({});
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
-      <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardView style={styles.backdrop}>
         <View style={styles.dialog}>
           <Text style={styles.title}>{title}</Text>
           {message ? <Text style={styles.message}>{message}</Text> : null}
@@ -53,7 +54,7 @@ export function PromptDialog({
             <Button title={confirmLabel ?? t('customize.save')} loading={busy} onPress={() => onSubmit(values)} style={styles.flex} />
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardView>
     </Modal>
   );
 }

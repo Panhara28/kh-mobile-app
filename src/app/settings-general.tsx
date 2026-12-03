@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { can } from '@/lib/line';
@@ -95,7 +96,7 @@ export default function SettingsGeneral() {
       ) : categories.length === 0 ? (
         <EmptyState title={t('sg.noSettings')} description={t('sg.noSettingsHint')} />
       ) : category ? (
-        <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardView style={styles.fill}>
           <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
             <Text style={styles.muted}>{getSettingConfig(category.option, forCategory[0]?.value ?? '').description}</Text>
             {forCategory.length === 0 ? <EmptyState title={t('sg.noSettings')} /> : null}
@@ -103,7 +104,7 @@ export default function SettingsGeneral() {
               <SettingEditor key={row.id} row={row} isMain={isMain} onSaved={reload} />
             ))}
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardView>
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
           <Text style={styles.muted}>{t('sg.pickCategory')}</Text>

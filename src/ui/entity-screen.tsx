@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Image, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 import { can } from '@/lib/line';
@@ -13,7 +15,7 @@ import { useOffline } from '@/lib/offline/provider';
 import { useSession } from '@/lib/session';
 import { Badge, Button, Card, Field, Input } from './components';
 import { NumberField, OptionField, TagsField } from './form-fields';
-import { ScreenHeader } from './screen-header';
+import { ScreenHeader, useCollapsingHeader } from './screen-header';
 import { EmptyState, ErrorState, LoadingState } from './states';
 import { StaleBanner } from './sync-status';
 import { colors, font, radius, space } from './theme';
@@ -89,6 +91,7 @@ export interface FormContext<Row, F> {
  * offline, changes need the server and say so when offline.
  */
 export function EntityScreen<Row, F extends Record<string, unknown>>({ config }: { config: EntityConfig<Row, F> }) {
+  const { scrollY, onScroll } = useCollapsingHeader();
   const { t } = useTranslation();
   const { user } = useSession();
   const guard = useOnlineOnly();
@@ -176,7 +179,7 @@ export function EntityScreen<Row, F extends Record<string, unknown>>({ config }:
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader
+      <ScreenHeader scrollY={scrollY}
         title={config.title}
         right={
           <>
@@ -202,7 +205,9 @@ export function EntityScreen<Row, F extends Record<string, unknown>>({ config }:
       {load.value === null ? (
         load.loading ? <LoadingState /> : <ErrorState error={load.error} onRetry={() => void load.reload()} />
       ) : (
-        <FlatList
+        <Animated.FlatList
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           data={rows}
           keyExtractor={config.rowKey}
           contentContainerStyle={styles.list}
@@ -261,7 +266,7 @@ export function EntityScreen<Row, F extends Record<string, unknown>>({ config }:
       <Modal visible={!!editing} animationType="slide" onRequestClose={() => setEditing(null)}>
         <View style={[styles.modal, { paddingTop: insets.top }]}>
           <Text style={styles.modalTitle}>{editing?.row ? t('admin.edit') : t('admin.add')} · {config.title}</Text>
-          <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <KeyboardView style={styles.flex}>
             <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
               {editing ? config.renderTop?.({ row: editing.row, form: editing.form, set }) : null}
               {editing
@@ -303,7 +308,7 @@ export function EntityScreen<Row, F extends Record<string, unknown>>({ config }:
                 : null}
               {editing ? config.renderBottom?.({ row: editing.row, form: editing.form, set }) : null}
             </ScrollView>
-          </KeyboardAvoidingView>
+          </KeyboardView>
           <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
             <Button title={t('common.cancel')} variant="outline" onPress={() => setEditing(null)} style={styles.flex} />
             <Button title={t('customize.save')} loading={busy} onPress={() => void save()} style={styles.flex} />

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { bookingBody, bookingQuery, emptyBooking, isExpense, summaryNumbers, validateBooking, type AccountRow, type AccountType, type BookingForm, type BookingRow, type BookingSummary } from '@/lib/accounting';
@@ -15,7 +17,7 @@ import { useBranch } from '@/lib/use-branch';
 import { Badge, Button, Card, Chip, Input } from '@/ui/components';
 import { DateRangeBar } from '@/ui/date-range-bar';
 import { NumberField } from '@/ui/form-fields';
-import { ScreenHeader } from '@/ui/screen-header';
+import { ScreenHeader, useCollapsingHeader } from '@/ui/screen-header';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states';
 import { StaleBanner } from '@/ui/sync-status';
 import { colors, font, radius, space } from '@/ui/theme';
@@ -25,6 +27,7 @@ type Loaded = { data: BookingRow[]; summary: BookingSummary | null };
 
 /** Bookings like the kh-pos web page: revenue and expense entries for the branch, with totals for the period. */
 export default function BookingScreen() {
+  const { scrollY, onScroll } = useCollapsingHeader();
   const { t } = useTranslation();
   const { api, user } = useSession();
   const { data } = useOffline();
@@ -123,7 +126,7 @@ export default function BookingScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader title={t('more.booking')} right={can(user, 'accounting', 'create') ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => { setProblem(null); setAdding(emptyBooking()); }} /> : undefined} />
+      <ScreenHeader scrollY={scrollY} title={t('more.booking')} right={can(user, 'accounting', 'create') ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => { setProblem(null); setAdding(emptyBooking()); }} /> : undefined} />
       <DateRangeBar initial="month" onChange={(r) => setRange(r)} />
       <View style={styles.chips}>
         <Chip label={t('orders.all')} selected={type === ''} onPress={() => setType('')} />
@@ -133,7 +136,7 @@ export default function BookingScreen() {
       {staleAt !== false ? <StaleBanner savedAt={staleAt} /> : null}
 
       {adding ? (
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardView>
           <Card style={styles.form}>
             <Input value={adding.bookingName} onChangeText={(v) => setAdding({ ...adding, bookingName: v })} placeholder={t('accounting.bookingName')} accessibilityLabel={t('accounting.bookingName')} />
             <View style={styles.chips}>
@@ -148,7 +151,7 @@ export default function BookingScreen() {
               <Button title={t('customize.save')} loading={busy} onPress={save} style={styles.flex} />
             </View>
           </Card>
-        </KeyboardAvoidingView>
+        </KeyboardView>
       ) : null}
 
       {loading ? (
@@ -156,7 +159,9 @@ export default function BookingScreen() {
       ) : error && rows.length === 0 ? (
         <ErrorState error={error} onRetry={() => setVersion((v) => v + 1)} />
       ) : (
-        <FlatList
+        <Animated.FlatList
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           data={rows}
           keyExtractor={(b) => b.id}
           contentContainerStyle={styles.list}

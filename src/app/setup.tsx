@@ -3,7 +3,8 @@ import { router, useFocusEffect, type Href } from 'expo-router';
 import { Check, Plus, Trash2 } from 'lucide-react-native';
 import { Fragment, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PaymentMethod } from '@/lib/api';
 import { homeRoute } from '@/lib/modules';
@@ -99,7 +100,7 @@ export default function SetupScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScreenHeader title={t('setup.title')} subtitle={t('setup.progress', { done, total: status.steps.length })} />
       <Stepper items={[...status.steps.map((s) => ({ key: s.key as Page, done: s.done })), { key: 'finish' as Page, done: status.complete }]} page={page} onOpen={setPage} />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardView style={styles.flex}>
         <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + space.xl }]} keyboardShouldPersistTaps="handled">
           {page === 'store' ? <StoreStep status={status} busy={busy} onSave={(b) => void save('store', b)} /> : null}
           {page === 'type' ? <TypeStep status={status} busy={busy} onSave={(b) => void save('type', b)} /> : null}
@@ -111,7 +112,7 @@ export default function SetupScreen() {
           {page === 'finish' ? <FinishStep status={status} busy={busy} onFinish={() => void finish()} onOpen={setPage} /> : null}
           {back ? <Button title={t('setup.back')} variant="ghost" onPress={back} /> : null}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardView>
     </SafeAreaView>
   );
 }

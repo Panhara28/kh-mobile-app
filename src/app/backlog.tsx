@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, FlatList, Image, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, RefreshControl, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { Text } from '@/ui/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useOffline } from '@/lib/offline/provider';
@@ -8,7 +9,7 @@ import { useRecordRows, useRecordWriter } from '@/lib/offline/use-record';
 import { BACKLOG_PAGE, backlogCode, backlogImage, backlogQuery, backlogStock, variantLabel, type BacklogRow } from '@/lib/stock-activity';
 import { useSession } from '@/lib/session';
 import { Button, Card } from '@/ui/components';
-import { ScreenHeader } from '@/ui/screen-header';
+import { ScreenHeader, useCollapsingHeader } from '@/ui/screen-header';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states';
 import { StaleBanner } from '@/ui/sync-status';
 import { colors, font, radius, space } from '@/ui/theme';
@@ -19,6 +20,7 @@ import { colors, font, radius, space } from '@/ui/theme';
  * and who created it; "Resolve" closes it once the stock is there. Resolving needs the server.
  */
 export default function BacklogScreen() {
+  const { scrollY, onScroll } = useCollapsingHeader();
   const { t } = useTranslation();
   const { api } = useSession();
   const { data, state } = useOffline();
@@ -85,14 +87,16 @@ export default function BacklogScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScreenHeader title={t('more.backlog')} />
+      <ScreenHeader scrollY={scrollY} title={t('more.backlog')} />
       {staleAt !== false ? <StaleBanner savedAt={staleAt} /> : null}
       {loading ? (
         <LoadingState />
       ) : error && rows.length === 0 ? (
         <ErrorState error={error} onRetry={() => void load(0)} />
       ) : (
-        <FlatList
+        <Animated.FlatList
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           data={listed}
           keyExtractor={(r) => r.id}
           contentContainerStyle={styles.list}

@@ -2,7 +2,8 @@ import * as Crypto from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardView } from '@/ui/keyboard-view';
 import { Text } from '@/ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOffline } from '@/lib/offline/provider';
@@ -135,7 +136,7 @@ export default function ProductEditScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScreenHeader title={creating ? t('pform.createTitle') : t('pform.editTitle')} />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardView style={styles.flex}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Section title={t('pform.information')}>
             <Field label={t('pform.title')} value={form.title} onChangeText={(v) => change({ ...form, title: v })} error={problem?.field === 'title' ? t('pform.problem_title', { n: 0 }) : undefined} />
@@ -172,7 +173,7 @@ export default function ProductEditScreen() {
           <Button title={t('common.cancel')} variant="outline" onPress={() => router.back()} style={styles.flex} />
           <Button title={t('customize.save')} loading={busy} onPress={save} style={styles.flex} />
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardView>
 
       {options ? (
         <OptionsDialog
