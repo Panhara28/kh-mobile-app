@@ -1,0 +1,37 @@
+# Step 6: a customer at T-01 orders 2 Fried Rice and 1 Iced Coffee ($8.50). Send to the kitchen, then serve.
+appId: ${APP_ID}
+---
+- openLink: "${LINK_BASE}tables"
+- extendedWaitUntil:
+    visible: "T-01"
+    timeout: 20000
+- tapOn: "T-01"
+- extendedWaitUntil:
+    visible: 'Fried Rice \$3\.50.*'
+    timeout: 20000
+- tapOn: 'Fried Rice \$3\.50.*'
+- tapOn: 'Fried Rice \$3\.50.*'
+- tapOn: 'Iced Coffee \$1\.50.*'
+- waitForAnimationToEnd
+- tapOn: "Open cart.*"
+- extendedWaitUntil:
+    visible: '\$8\.50'
+    timeout: 10000
+- assertVisible: '\$7\.00'
+- takeScreenshot: "06-cart"
+- tapOn: ".*Send to Kitchen"
+- extendedWaitUntil:
+    visible: "Sent to the kitchen"
+    timeout: 15000
+- tapOn: "^OK$"
+- waitForAnimationToEnd
+# the dishes come out of the kitchen: checkout opens only once they are served
+- tapOn: "Serve all.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- runFlow:
+    when:
+      visible: "^OK$"
+    commands:
+      - tapOn: "^OK$"
+- takeScreenshot: "06-served"

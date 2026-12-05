@@ -1,0 +1,87 @@
+# Step 3: the store setup wizard. Store details (filled in from Register), Small restaurant, currency, payment
+# methods (adds Cash when there are none), a kitchen printer, 10 tables, then Finish to unlock selling.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: "Store setup"
+    timeout: 30000
+# 1. Store
+- extendedWaitUntil:
+    visible: "Your store"
+    timeout: 15000
+- tapOn: "Save and continue"
+# 2. Business type
+- extendedWaitUntil:
+    visible: "Type of business"
+    timeout: 15000
+- tapOn: "Small restaurant"
+- takeScreenshot: "03-type"
+- tapOn: "Save and continue"
+# 3. Currency (USD and the default rate)
+- extendedWaitUntil:
+    visible: "Currency"
+    timeout: 15000
+- takeScreenshot: "03-currency"
+- tapOn: "Save and continue"
+# 4. Payment methods
+- extendedWaitUntil:
+    visible: "Payment methods"
+    timeout: 15000
+- runFlow:
+    when:
+      visible: "No payment methods yet."
+    commands:
+      - tapOn: "Add or edit payment methods"
+      - tapOn: '^. Add$'
+      - tapOn:
+          id: "field-method-name"
+      - inputText: "Cash"
+      - hideKeyboard
+      - tapOn: "Save"
+      - extendedWaitUntil:
+          visible: "Cash"
+          timeout: 10000
+      - back
+- extendedWaitUntil:
+    visible: ".*Cash.*"
+    timeout: 15000
+- takeScreenshot: "03-payment"
+- tapOn: "These are right, continue"
+# 5. Kitchen printer (a new store starts with one; its address does not need to answer for the test)
+- extendedWaitUntil:
+    visible: "Kitchen printers"
+    timeout: 15000
+- takeScreenshot: "03-printers"
+- tapOn: "Save and continue"
+# 6. Tables: make 10 tables T-01..T-10 with 4 seats, one order per table
+- extendedWaitUntil:
+    visible: "Make the tables of your room, and how guests are seated."
+    timeout: 15000
+- runFlow:
+    when:
+      visible: "0 tables so far"
+    commands:
+      - tapOn:
+          id: "field-how-many"
+      - eraseText
+      - inputText: "10"
+      - hideKeyboard
+      - tapOn: "Make these tables"
+      - extendedWaitUntil:
+          visible: "10 tables so far"
+          timeout: 20000
+- takeScreenshot: "03-tables"
+- scrollUntilVisible:
+    element: "Save and continue"
+- tapOn: "Save and continue"
+# 7. Finish
+- extendedWaitUntil:
+    visible: "Finish and start selling"
+    timeout: 15000
+- takeScreenshot: "03-finish"
+- tapOn: "Finish and start selling"
+- extendedWaitUntil:
+    visible: "All set"
+    timeout: 30000
+- takeScreenshot: "03-all-set"
+- tapOn: "OK"

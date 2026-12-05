@@ -13,7 +13,7 @@ import { useOffline } from '@/lib/offline/provider';
 import { orderCounts } from '@/lib/order';
 import { useSession } from '@/lib/session';
 import { invoiceLink, tableMenuLink } from '@/lib/qr';
-import { groupSeat, lowestFreeTag, openGroups, seatId, splitSeat, usedTags, waitingSeats } from '@/lib/table-groups';
+import { groupSeat, lowestFreeTag, openGroups, seatId, showTag, splitSeat, usedTags, waitingSeats } from '@/lib/table-groups';
 import { useBranch } from '@/lib/use-branch';
 import { BrandMark } from '@/ui/brand-mark';
 import { QrSheet } from '@/ui/qr-sheet';
@@ -248,6 +248,7 @@ export default function TablesScreen() {
           contentContainerStyle={[shown.length ? styles.grid : styles.gridEmpty, { paddingBottom: TAB_BAR_SPACE + insets.bottom + space.lg }]}
           renderItem={({ item }) => (
             <TableCard
+              tagCount={tagCount}
               table={item}
               groups={tagMode ? (groups.get(item.id) ?? []) : undefined}
               currency={currency}
@@ -262,6 +263,7 @@ export default function TablesScreen() {
       {groupsOf && tables?.find((x) => x.id === groupsOf) ? (
         <TableGroupsSheet
           table={tables.find((x) => x.id === groupsOf)!}
+          tagCount={tagCount}
           groups={groups.get(groupsOf) ?? []}
           currency={currency}
           onOpen={(id) => {
@@ -309,6 +311,7 @@ function StatusPill({ text, tone }: { text: string; tone: { bg: string; fg: stri
 function TableCard({
   table,
   groups,
+  tagCount,
   currency,
   onPress,
   onQr,
@@ -316,6 +319,7 @@ function TableCard({
   table: RestaurantTable;
   /** "Table + Tag" style: the groups at this table (see TablesScreen). */
   groups?: RestaurantTable[];
+  tagCount: number;
   currency: CurrencyCode;
   onPress: () => void;
   onQr: () => void;
@@ -332,7 +336,7 @@ function TableCard({
   const waiting = groups ? groups.some((g) => g.pendingSync) : !!table.pendingSync;
   const statusText = groups && orders.length > 1 ? t('tables.groups', { count: orders.length }) : t(`tableStatus.${status}`);
   const ref = groups
-    ? orders.map((o) => o.tagNo ?? '…').join(' · ')
+    ? orders.map((o) => (o.tagNo ? showTag(o.tagNo, tagCount) : '…')).join(' · ')
     : table.order
       ? table.order.localOnly
         ? t('offline.notOpened')

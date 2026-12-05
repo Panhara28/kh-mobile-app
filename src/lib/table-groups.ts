@@ -43,6 +43,15 @@ export function tableModeOf(settings: Setting[], warehouseId: string): { mode: T
 /** "5" -> "005", as kh-pos stores tags. */
 export const formatTag = (n: number) => String(n).padStart(3, '0');
 
+/**
+ * A tag as staff see it: as many digits as the branch's tag count has ("005" -> "05" with 50 tags, "5" with 9),
+ * so a 2-digit setup never shows a third digit. kh-pos keeps storing "005" (formatTag).
+ */
+export function showTag(tag: string | null | undefined, tagCount: number): string {
+  if (!tag || !/^\d+$/.test(tag)) return tag ?? '';
+  return String(Number(tag)).padStart(String(Math.max(1, tagCount)).length, '0');
+}
+
 /** The open groups at a table (kh-pos-v2 sends them as `orders`; older servers only `order`). */
 export function openGroups(table: RestaurantTable): TableOrder[] {
   if (table.orders?.length) return table.orders;

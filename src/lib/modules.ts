@@ -41,6 +41,7 @@ export const MODULES: AppModule[] = [
   { id: 'report-stock-report', route: '/report/stock-report', resource: 'stock-report', icon: '📦', titleKey: 'reports.stock-report', group: 'reports' },
   { id: 'report-expiry', route: '/report/expiry', resource: 'expiry', icon: '⏳', titleKey: 'reports.expiry', group: 'reports' },
   { id: 'report-sale-product', route: '/report/sale-product', resource: 'sale-report', icon: '🏆', titleKey: 'reports.sale-product', group: 'reports' },
+  { id: 'getting-started', route: '/getting-started', resource: 'setting', icon: '✅', titleKey: 'more.gettingStarted', group: 'setup' },
   { id: 'product-groups', route: '/product-groups', resource: 'product-group', icon: '🧺', titleKey: 'more.productGroups', group: 'setup' },
   { id: 'products', route: '/products', resource: 'product', icon: '🍜', titleKey: 'more.products', group: 'setup' },
   { id: 'account', route: '/account', resource: null, icon: '👤', titleKey: 'more.account', group: 'daily' },

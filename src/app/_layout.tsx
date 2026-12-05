@@ -16,6 +16,8 @@ import { OfflineProvider } from '@/lib/offline/provider';
 import { SessionProvider, useSession } from '@/lib/session';
 import { Button } from '@/ui/components';
 import { BrandSplash, hideLaunchScreen } from '@/ui/brand-splash';
+import { PrintRenderHost } from '@/ui/print-render-host';
+import { KHPOS_MODE } from '@/lib/config';
 import { colors, font, space } from '@/ui/theme';
 
 initI18n();
@@ -34,6 +36,8 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <SessionProvider>
         <OfflineProvider>
+          {/* phone mode: draws kh-pos's printouts for the network printer, behind the screens */}
+          {KHPOS_MODE === 'phone' ? <PrintRenderHost /> : null}
           <Navigator />
         </OfflineProvider>
       </SessionProvider>

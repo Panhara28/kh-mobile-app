@@ -1,0 +1,32 @@
+# Step 7: the customer pays $10 cash for $8.50: change $1.50, receipt, the table is free again.
+appId: ${APP_ID}
+---
+- tapOn: ".*Checkout"
+- extendedWaitUntil:
+    visible: "Payment"
+    timeout: 15000
+- tapOn: "^CASH$"
+- tapOn: '^USD .$'
+- tapOn:
+    id: "field-amount"
+- eraseText
+- inputText: "10"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: '\$1\.50'
+    timeout: 5000
+- assertVisible: "Change"
+- takeScreenshot: "07-payment"
+- tapOn: "Complete payment"
+- extendedWaitUntil:
+    visible: "Receipt"
+    timeout: 20000
+- assertVisible: "Paid . CASH"
+- assertVisible: "Thank you!"
+- takeScreenshot: "07-receipt"
+- tapOn: "^Done$"
+- openLink: "${LINK_BASE}tables"
+- extendedWaitUntil:
+    visible: "0 in use . 10 free"
+    timeout: 20000
+- takeScreenshot: "07-tables-free"

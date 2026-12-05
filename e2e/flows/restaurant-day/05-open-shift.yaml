@@ -1,0 +1,19 @@
+# Step 5: start of the day. Open the shift with $20 and 0 riel in the drawer.
+appId: ${APP_ID}
+---
+- openLink: "${LINK_BASE}shift"
+- extendedWaitUntil:
+    visible: "No shift is open"
+    timeout: 20000
+- tapOn:
+    id: "field-opening-cash-usd"
+- eraseText
+- inputText: "20"
+- hideKeyboard
+- takeScreenshot: "05-shift-form"
+- tapOn: "^Open shift$"
+- extendedWaitUntil:
+    visible: "Current shift"
+    notVisible: "No shift is open"
+    timeout: 20000
+- takeScreenshot: "05-shift-open"

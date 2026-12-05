@@ -359,8 +359,21 @@ export function serializePrintServer(v: PrintServerValue): string {
 
 export const newPrinterId = () => Math.random().toString(36).slice(2, 10);
 
+/**
+ * A printer address the tablet can reach: an IPv4 address (four numbers 0-255, e.g. 192.168.1.100) or a host name.
+ * Numbers and dots only must make a real IPv4 address, so a slip like "192.1168.1.100" is caught.
+ */
+export function isPrinterAddress(ip: string): boolean {
+  const a = ip.trim();
+  if (/^[\d.]+$/.test(a)) {
+    const parts = a.split('.');
+    return parts.length === 4 && parts.every((x) => /^\d{1,3}$/.test(x) && Number(x) <= 255);
+  }
+  return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/i.test(a);
+}
+
 export function printerValid(p: { name: string; printer_name: string; ip: string }): boolean {
-  return !!p.name.trim() && !!p.printer_name.trim() && !!p.ip.trim();
+  return !!p.name.trim() && !!p.printer_name.trim() && isPrinterAddress(p.ip);
 }
 
 /** The web never lets the last printer go. */

@@ -15,10 +15,11 @@ appId: ${APP_ID}
     commands:
       - tapOn:
           id: "sync-close"
-# opening the app starts the background sync again: wait until it has finished (the pill is green) before going offline
+# opening the app starts the background sync again: wait until it has finished (the pill is green) before going offline.
+# With no kh-pos server running the pill turns "offline" instead: the test then runs on the copy saved by an earlier sync.
 - extendedWaitUntil:
     visible:
-      id: "sync-pill-ok"
+      id: "sync-pill-(ok|offline)"
     timeout: 300000
 - setAirplaneMode: enabled
 - extendedWaitUntil:
@@ -67,6 +68,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- retail
 - runFlow:
     when:
@@ -109,6 +112,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- orders
 - runFlow:
     when:
@@ -151,6 +156,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- stock-finding
 - runFlow:
     when:
@@ -193,6 +200,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- shift
 - runFlow:
     when:
@@ -235,6 +244,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- board
 - runFlow:
     when:
@@ -277,6 +288,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- report-dashboard
 - runFlow:
     when:
@@ -319,6 +332,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- report-end-of-day
 - runFlow:
     when:
@@ -361,6 +376,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- report-sale-report
 - runFlow:
     when:
@@ -403,6 +420,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- report-sale-breakdown
 - runFlow:
     when:
@@ -445,6 +464,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- report-sale-item-report
 - runFlow:
     when:
@@ -487,6 +508,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- report-void-order
 - runFlow:
     when:
@@ -529,6 +552,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- report-guest-number
 - runFlow:
     when:
@@ -571,6 +596,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- report-stock-report
 - runFlow:
     when:
@@ -613,6 +640,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- report-expiry
 - runFlow:
     when:
@@ -655,6 +684,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- report-sale-product
 - runFlow:
     when:
@@ -697,6 +728,52 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
+# --- getting-started
+- runFlow:
+    when:
+      notVisible:
+        id: "module-getting-started"
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "module-getting-started"
+          direction: UP
+          timeout: 8000
+          optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: "module-getting-started"
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "module-getting-started"
+          direction: DOWN
+          timeout: 8000
+          optional: true
+- runFlow:
+    when:
+      visible:
+        id: "module-getting-started"
+    commands:
+      - tapOn:
+          id: "module-getting-started"
+      - extendedWaitUntil:
+          notVisible:
+            id: "loading"
+          timeout: 20000
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: "offline-getting-started"
+      - assertNotVisible:
+          id: "error-network"
+      - back
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- product-groups
 - runFlow:
     when:
@@ -739,6 +816,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- products
 - runFlow:
     when:
@@ -781,6 +860,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- account
 - runFlow:
     when:
@@ -823,6 +904,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- branches
 - runFlow:
     when:
@@ -865,6 +948,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- table-setup
 - runFlow:
     when:
@@ -907,6 +992,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- table-layout
 - runFlow:
     when:
@@ -949,6 +1036,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- settings
 - runFlow:
     when:
@@ -991,6 +1080,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- promotion-sets
 - runFlow:
     when:
@@ -1033,6 +1124,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- booking
 - runFlow:
     when:
@@ -1075,6 +1168,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- chart-of-accounts
 - runFlow:
     when:
@@ -1117,6 +1212,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- categories
 - runFlow:
     when:
@@ -1159,6 +1256,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- modifiers
 - runFlow:
     when:
@@ -1201,6 +1300,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- discounts
 - runFlow:
     when:
@@ -1243,6 +1344,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- stock-movements
 - runFlow:
     when:
@@ -1285,6 +1388,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- returns
 - runFlow:
     when:
@@ -1327,6 +1432,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- backlog
 - runFlow:
     when:
@@ -1369,6 +1476,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- production
 - runFlow:
     when:
@@ -1411,6 +1520,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- slots
 - runFlow:
     when:
@@ -1453,6 +1564,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- replenishment
 - runFlow:
     when:
@@ -1495,6 +1608,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- purchase-orders
 - runFlow:
     when:
@@ -1537,6 +1652,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- suppliers
 - runFlow:
     when:
@@ -1579,6 +1696,8 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 # --- supplier-prices
 - runFlow:
     when:
@@ -1621,4 +1740,6 @@ appId: ${APP_ID}
       - back
       - waitForAnimationToEnd:
           timeout: 2000
+      - assertVisible:
+          id: "sync-pill-.*"
 - setAirplaneMode: disabled

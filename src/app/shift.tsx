@@ -36,7 +36,7 @@ export default function ShiftScreen() {
   const { t } = useTranslation();
   const { api } = useSession();
   const { state, data } = useOffline();
-  const { exchangeRate } = useBranch();
+  const { exchangeRate, tagCount } = useBranch();
   const { shift, loaded, error, reload } = useShift();
   const { command, submit, busy } = useRunner();
 
@@ -156,7 +156,7 @@ export default function ShiftScreen() {
                       setCountKhr(String(expected.khr));
                       setClosing(true);
                       // which tables are still eating, for the warning
-                      data.tables().then((r) => setUnpaid(unpaidOrders(r.data)), () => setUnpaid([]));
+                      data.tables().then((r) => setUnpaid(unpaidOrders(r.data, tagCount)), () => setUnpaid([]));
                     }}
                   />
                 )}

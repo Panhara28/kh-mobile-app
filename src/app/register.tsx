@@ -80,16 +80,16 @@ export default function RegisterScreen() {
       <KeyboardView style={styles.flex}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <Text style={styles.lead}>{t('register.text')}</Text>
-          <Field label={t('register.storeName')} value={form.martName} onChangeText={set('martName')} />
-          <Field label={t('register.ownerName')} value={form.ownerName} onChangeText={set('ownerName')} />
-          <Field label={t('register.phone')} value={form.phoneNumber} onChangeText={set('phoneNumber')} keyboardType="phone-pad" />
-          <Field label={t('register.address')} value={form.address} onChangeText={set('address')} />
+          <Field label={t('register.storeName')} value={form.martName} onChangeText={set('martName')} testID="register-store" />
+          <Field label={t('register.ownerName')} value={form.ownerName} onChangeText={set('ownerName')} testID="register-owner" />
+          <Field label={t('register.phone')} value={form.phoneNumber} onChangeText={set('phoneNumber')} testID="register-phone" keyboardType="phone-pad" />
+          <Field label={t('register.address')} value={form.address} onChangeText={set('address')} testID="register-address" />
           <View style={styles.gap} />
-          <Field label={t('register.username')} value={form.userName} onChangeText={set('userName')} autoCapitalize="none" autoCorrect={false} />
-          <Field label={t('register.password')} value={form.password} onChangeText={set('password')} secureTextEntry />
-          <Field label={t('register.confirmPassword')} value={form.confirmPassword} onChangeText={set('confirmPassword')} secureTextEntry />
+          <Field label={t('register.username')} value={form.userName} onChangeText={set('userName')} testID="register-username" autoCapitalize="none" autoCorrect={false} />
+          <Field label={t('register.password')} value={form.password} onChangeText={set('password')} testID="register-password" secureTextEntry />
+          <Field label={t('register.confirmPassword')} value={form.confirmPassword} onChangeText={set('confirmPassword')} testID="register-confirm" secureTextEntry />
           {problem ? <Text style={styles.error}>{problem}</Text> : null}
-          <Button title={t('register.submit')} size="lg" loading={busy} onPress={() => void submit()} />
+          <Button testID="register-submit" title={t('register.submit')} size="lg" loading={busy} onPress={() => void submit()} />
           {KHPOS_MODE === 'phone' ? (
             <View style={styles.demoBox}>
               <Text style={styles.demoText}>{t('demo.hint')}</Text>

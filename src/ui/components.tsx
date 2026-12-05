@@ -172,6 +172,8 @@ export function Field({
       <View>
         <Input
           accessibilityLabel={label}
+          // for the phone tests (e2e/): "Store name" → field-store-name, unless the screen gives its own
+          testID={`field-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`}
           {...input}
           style={[error ? styles.inputError : null, right ? styles.inputWithRight : null, input.style]}
         />

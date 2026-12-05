@@ -19,7 +19,7 @@ import { useShift } from '@/lib/use-shift';
 import { can } from '@/lib/line';
 import { selectAll, selectedCount, type TransferBody } from '@/lib/transfer';
 import { useSession } from '@/lib/session';
-import { isGroupSeat, splitSeat } from '@/lib/table-groups';
+import { isGroupSeat, showTag, splitSeat } from '@/lib/table-groups';
 import { useBranch } from '@/lib/use-branch';
 import { Badge, Button } from '@/ui/components';
 import { CartDrawer } from '@/ui/cart-drawer';
@@ -35,6 +35,7 @@ import { MenuBrowser } from '@/ui/menu-browser';
 import { PromotionPicker } from '@/ui/promotion-picker';
 import { buildLines, defaultChoices, type PromotionSet, needsChoice, unavailable, visibleSets, type PromotionLine, type PromotionSlot, type SummaryLabels, type VisibleSet } from '@/lib/promotion-set';
 import { ApiError } from '@/lib/api';
+import { menuImage } from '@/lib/menu';
 import { ProductSheet, type ProductChoice } from '@/ui/product-sheet';
 import { errorKind, ErrorState, LoadingState } from '@/ui/states';
 import { StaleBanner, SyncBadge } from '@/ui/sync-status';
@@ -58,7 +59,7 @@ export default function TableScreen() {
   const { api, user } = useSession();
   const { data, engine, state } = useOffline();
   const writer = useRecordWriter();
-  const { warehouseId, currency, capEnabled, exchangeRate } = useBranch();
+  const { warehouseId, currency, capEnabled, exchangeRate, tagCount } = useBranch();
   const { shift, reload: reloadShift } = useShift();
 
   /** The table as kh-pos (or the saved copy) has it; changes waiting to be sent are added on top. */
@@ -107,7 +108,7 @@ export default function TableScreen() {
   const seatName = !table
     ? ''
     : table.order?.tagNo
-      ? `${table.table_name} · ${t('tables.tag')} ${table.order.tagNo}`
+      ? `${table.table_name} · ${t('tables.tag')} ${showTag(table.order.tagNo, tagCount)}`
       : groupSeat
         ? `${table.table_name} · ${t('tables.newGroupTitle')}`
         : table.table_name;
@@ -714,7 +715,7 @@ export default function TableScreen() {
         tableName={seatName}
         order={table.order}
         names={names}
-        imageFor={(variantId) => api.imageUrl(products.find((p) => p.variantId === variantId)?.images?.[0]?.url)}
+        imageFor={(variantId) => api.imageUrl(menuImage(products.find((p) => p.variantId === variantId)))}
         user={user}
         currency={currency}
         busy={busy || queuedTotal > 0}
@@ -750,7 +751,7 @@ export default function TableScreen() {
         />
       ) : null}
       {moveTables && table.order ? (
-        <MoveGroupSheet orderId={table.order.orderId} tagNo={table.order.tagNo} fromTableId={splitSeat(id).tableId} tables={moveTables} busy={busy} onMove={(to, reason) => void doMove(to, reason)} onClose={() => setMoveTables(null)} />
+        <MoveGroupSheet orderId={table.order.orderId} tagNo={showTag(table.order.tagNo, tagCount)} fromTableId={splitSeat(id).tableId} tables={moveTables} busy={busy} onMove={(to, reason) => void doMove(to, reason)} onClose={() => setMoveTables(null)} />
       ) : null}
       {transferTables ? <TransferSheet table={table} tables={transferTables} busy={busy} onClose={() => setTransferTables(null)} onTransfer={(b, d) => void doTransfer(b, d)} /> : null}
       <ReceiptSheet

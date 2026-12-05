@@ -21,6 +21,7 @@ import { PeriodBar } from '@/ui/analytics/period-bar';
 import { SalesChart } from '@/ui/analytics/sales-chart';
 import { StatTile } from '@/ui/analytics/stat-tile';
 import { BarList } from '@/ui/bar-list';
+import { GettingStartedCard } from '@/ui/getting-started-card';
 import { HomeLauncher, LauncherDrawer } from '@/ui/home-launcher';
 import { ErrorState } from '@/ui/states';
 import { StaleBanner, SyncBadge } from '@/ui/sync-status';
@@ -58,6 +59,8 @@ export default function HomeScreen() {
   const { currency } = useBranch();
   const modules = useModules();
   const canSales = can(user, 'dashboard', 'read') || user?.role?.role === 'OWNER';
+  // the owner (or whoever may change the settings) is led through the restaurant's first setup
+  const canSetUp = user?.role?.role === 'OWNER' || can(user, 'setting', 'update');
   const dashboard = modules.find((m) => m.id === 'report-dashboard');
   const money = useCallback((v: number) => formatMoney(v, currency as CurrencyCode), [currency]);
 
@@ -277,6 +280,7 @@ export default function HomeScreen() {
           }
         >
           {load.staleAt !== false ? <StaleBanner savedAt={load.staleAt} /> : null}
+          {canSetUp ? <GettingStartedCard /> : null}
           {body}
         </Animated.ScrollView>
       ) : (

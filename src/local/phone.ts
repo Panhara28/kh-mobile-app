@@ -12,7 +12,13 @@ import { localFetch, setPhoneRoute, type LocalResponse } from './server';
 // @ts-ignore generated
 import migrations from '../../core/migrations.json';
 // @ts-ignore generated
-import { setDriver } from '../../core/db/db';
+import { createDb, setDriver } from '../../core/db/db';
+import { startKitchenPrintWorker } from '../../core/lib/printing/kitchen-queue';
+import { hasTcp } from './printing/tcp';
+import { Buffer } from 'buffer';
+
+// kh-pos's printer code (core/lib/printing/escpos.ts) builds the printer's bytes with Node's Buffer
+(globalThis as { Buffer?: typeof Buffer }).Buffer ??= Buffer;
 
 // uuid / nanoid / bcryptjs take their randomness from the Web Crypto API, which Hermes does not have.
 const g = globalThis as { crypto?: { getRandomValues?: unknown; randomUUID?: unknown } };
@@ -46,6 +52,10 @@ export function openPhoneDatabase(): void {
   setDriver(sqlDriver);
   driver = sqlDriver;
   db = d;
+  // prints the kitchen tickets kh-pos queues (Send to Kitchen) on the branch's network printers, as the kh-pos
+  // server does; started once, it reads whichever database is open. Not in Expo Go (no network printing there):
+  // the tickets stay queued and print from the installed app
+  if (hasTcp()) startKitchenPrintWorker(async () => createDb());
 }
 
 /** Deletes the phone's kh-pos database (every store, user, product and sale on this phone). Opens a blank one. */

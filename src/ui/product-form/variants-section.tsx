@@ -28,6 +28,8 @@ export function VariantsSection({
   printers,
   currency,
   movie,
+  stock,
+  lite,
   onConfigure,
 }: {
   api: KhPosApi;
@@ -36,6 +38,10 @@ export function VariantsSection({
   printers: PrinterRef[];
   currency: string;
   movie: boolean;
+  /** The product keeps stock: show its low and ideal stock levels. */
+  stock: boolean;
+  /** A small restaurant: no barcode, composite or purchase cost. */
+  lite: boolean;
   onConfigure: () => void;
 }) {
   const { t } = useTranslation();
@@ -65,13 +71,13 @@ export function VariantsSection({
       )}
 
       {form.variants.map((v, i) => (
-        <VariantCard key={v.id} api={api} form={form} index={i} variant={v} onChange={onChange} printers={printers} currency={currency} />
+        <VariantCard key={v.id} api={api} form={form} index={i} variant={v} onChange={onChange} printers={printers} currency={currency} stock={stock} lite={lite} />
       ))}
     </View>
   );
 }
 
-function VariantCard({ api, form, index, variant: v, onChange, printers, currency }: { api: KhPosApi; form: ProductFormData; index: number; variant: VariantForm; onChange: (f: ProductFormData) => void; printers: PrinterRef[]; currency: string }) {
+function VariantCard({ api, form, index, variant: v, onChange, printers, currency, stock, lite }: { api: KhPosApi; form: ProductFormData; index: number; variant: VariantForm; onChange: (f: ProductFormData) => void; printers: PrinterRef[]; currency: string; stock: boolean; lite: boolean }) {
   const { t } = useTranslation();
   const [binding, setBinding] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -124,24 +130,33 @@ function VariantCard({ api, form, index, variant: v, onChange, printers, currenc
       </View>
       {v.discountType ? <NumInput label={t('pform.discountValue')} value={v.discountValue} onChange={(n) => patch({ discountValue: n })} /> : null}
 
-      <Text style={styles.label}>{t('pform.barcode')}</Text>
-      <Input value={v.barcode} onChangeText={(x) => patch({ barcode: x })} autoCapitalize="none" autoCorrect={false} accessibilityLabel={t('pform.barcode')} />
+      {lite ? null : (
+        <>
+          <Text style={styles.label}>{t('pform.barcode')}</Text>
+          <Input value={v.barcode} onChangeText={(x) => patch({ barcode: x })} autoCapitalize="none" autoCorrect={false} accessibilityLabel={t('pform.barcode')} />
+        </>
+      )}
 
-      <View style={styles.pair}>
-        <View style={styles.flex}>
-          <NumInput label={t('pform.lowStock')} value={v.lowStockQty} decimal={false} onChange={(n) => patch({ lowStockQty: n })} />
+      {stock ? (
+        <View style={styles.pair}>
+          <View style={styles.flex}>
+            <NumInput label={t('pform.lowStock')} value={v.lowStockQty} decimal={false} onChange={(n) => patch({ lowStockQty: n })} />
+          </View>
+          <View style={styles.flex}>
+            <NumInput label={t('pform.idealStock')} value={v.idealStockQty} decimal={false} onChange={(n) => patch({ idealStockQty: n })} />
+          </View>
         </View>
-        <View style={styles.flex}>
-          <NumInput label={t('pform.idealStock')} value={v.idealStockQty} decimal={false} onChange={(n) => patch({ idealStockQty: n })} />
-        </View>
-      </View>
-      <NumInput label={t('pform.purchaseCost', { currency })} value={v.purchasedCost} onChange={(n) => patch({ purchasedCost: n ?? 0 })} />
+      ) : null}
+      {lite ? null : <NumInput label={t('pform.purchaseCost', { currency })} value={v.purchasedCost} onChange={(n) => patch({ purchasedCost: n ?? 0 })} />}
 
-      <ToggleRow
-        label={t('pform.composite')}
-        value={v.isComposite}
-        onChange={(on) => confirm(on ? t('pform.enableComposite') : t('pform.disableComposite'), t(on ? 'pform.enableCompositeAsk' : 'pform.disableCompositeAsk'), t('common.confirm'), () => patch({ isComposite: on }))}
-      />
+      {/* a small restaurant does not build dishes from other products; one made earlier still shows its parts */}
+      {lite && !v.isComposite ? null : (
+        <ToggleRow
+          label={t('pform.composite')}
+          value={v.isComposite}
+          onChange={(on) => confirm(on ? t('pform.enableComposite') : t('pform.disableComposite'), t(on ? 'pform.enableCompositeAsk' : 'pform.disableCompositeAsk'), t('common.confirm'), () => patch({ isComposite: on }))}
+        />
+      )}
       {v.isComposite ? (
         <View style={styles.composite}>
           <Button title={`+ ${t('pform.addComponent')}`} variant="outline" size="sm" onPress={() => setPicking(true)} />

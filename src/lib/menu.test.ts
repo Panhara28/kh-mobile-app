@@ -1,4 +1,4 @@
-import { cardPrice, initials, menuCategories, splitTitle } from './menu';
+import { cardPrice, initials, menuCategories, menuImage, menuTags, splitTitle } from './menu';
 
 describe('menu helpers', () => {
   it('splits "Product (Variant)" titles', () => {
@@ -29,5 +29,29 @@ describe('menu helpers', () => {
     expect(initials('Beef Lok Lak')).toBe('BL');
     expect(initials('Amok')).toBe('AM');
     expect(initials('  ')).toBe('?');
+  });
+});
+
+describe('menuImage', () => {
+  const images = [
+    { url: 'beef.jpg', imageOrder: 0, productVariantId: 'v-beef' },
+    { url: 'seafood.jpg', imageOrder: 1, productVariantId: 'v-sea' },
+    { url: 'soup.jpg', imageOrder: 2, productVariantId: null },
+  ];
+  it("shows each variant's own picture", () => {
+    expect(menuImage({ variantId: 'v-beef', images })).toBe('beef.jpg');
+    expect(menuImage({ variantId: 'v-sea', images })).toBe('seafood.jpg');
+  });
+  it("falls back to the product's own picture, then the first", () => {
+    expect(menuImage({ variantId: 'v-other', images })).toBe('soup.jpg');
+    expect(menuImage({ variantId: 'v-other', images: images.slice(0, 2) })).toBe('beef.jpg');
+    expect(menuImage({ variantId: 'v', images: [] })).toBeUndefined();
+  });
+});
+
+describe('menuTags', () => {
+  it('lists the tags set on the variant', () => {
+    expect(menuTags({ isPopular: true, isNew: false, isMostOrder: true })).toEqual(['popular', 'mostOrder']);
+    expect(menuTags({})).toEqual([]);
   });
 });

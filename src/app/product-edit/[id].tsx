@@ -13,6 +13,7 @@ import { dayText } from '@/lib/dates';
 import { applyOptions, createBody, defaultMovie, formFromDetail, isMovie, newProductForm, setCategory, updateBody, validateProduct, type Detail, type OptionForm, type ProductFormData, type ProductProblem } from '@/lib/product-form';
 import { useSession } from '@/lib/session';
 import { useBranch } from '@/lib/use-branch';
+import { useStoreKind } from '@/lib/use-modules';
 import { Button, Field } from '@/ui/components';
 import { ScreenHeader } from '@/ui/screen-header';
 import { ErrorState, LoadingState } from '@/ui/states';
@@ -44,6 +45,8 @@ export default function ProductEditScreen() {
   const writer = useRecordWriter();
   const insets = useSafeAreaInsets();
   const { warehouseId, currency } = useBranch();
+  // a small restaurant does not keep stock (its stock screens are hidden too): no Track Stock switch
+  const lite = useStoreKind().edition === 'LITE';
   const isMain = (user?.warehouse as { isMain?: boolean } | null | undefined)?.isMain !== false;
 
   const [form, setForm] = useState<ProductFormData | null>(() => (creating ? newProductForm(newId) : null));
@@ -123,7 +126,7 @@ export default function ProductEditScreen() {
       setBusy(true);
       try {
         const how = await writer({ entity: 'product', op: f.isNewProduct ? 'create' : 'update', recordId: f.productId, method: f.isNewProduct ? 'POST' : 'PUT', path: '/api/product-v2', body: f.isNewProduct ? createBody(f) : updateBody(f), label: f.title });
-        if (how === 'queued') Alert.alert(t('offline.savedOffline'));
+        Alert.alert(how === 'queued' ? t('offline.savedOffline') : t(f.isNewProduct ? 'pform.created' : 'pform.updated'));
         router.back();
       } catch (e) {
         Alert.alert(t('errors.server'), e instanceof Error ? e.message : undefined);
@@ -144,7 +147,7 @@ export default function ProductEditScreen() {
             <CategoryPicker api={api} data={data} warehouseId={warehouseId} value={form.categoryId} onChange={chooseCategory} />
             <Field label={t('pform.description')} value={form.description} onChangeText={(v) => change({ ...form, description: v })} multiline />
             <ToggleRow label={t('pform.forSale')} value={form.isForSale} onChange={(v) => change({ ...form, isForSale: v })} />
-            <ToggleRow label={t('pform.trackStock')} value={form.trackStock} onChange={(v) => change({ ...form, trackStock: v })} />
+            {lite ? null : <ToggleRow label={t('pform.trackStock')} value={form.trackStock} onChange={(v) => change({ ...form, trackStock: v })} />}
           </Section>
 
           <Section title={t('pform.images')}>
@@ -152,7 +155,7 @@ export default function ProductEditScreen() {
           </Section>
 
           <Section title={t('pform.variants')}>
-            <VariantsSection api={api} form={form} onChange={change} printers={printers} currency={currency} movie={movie} onConfigure={openOptions} />
+            <VariantsSection api={api} form={form} onChange={change} printers={printers} currency={currency} movie={movie} stock={!lite && form.trackStock} lite={lite} onConfigure={openOptions} />
           </Section>
 
           {!movie ? (

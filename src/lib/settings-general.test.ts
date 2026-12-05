@@ -1,6 +1,7 @@
 import type { StaffUser } from '@/lib/api';
 import type { SettingRow } from '@/lib/settings-admin';
 import {
+  isPrinterAddress,
   canAddKeyValue,
   canEditSetting,
   canRemovePrinter,
@@ -203,5 +204,20 @@ describe('settings hub tiles', () => {
   });
   it('every section is built on the phone', () => {
     expect(hubTiles(owner, 'RESTAURANT', true).every((t) => t.available)).toBe(true);
+  });
+});
+
+describe('isPrinterAddress', () => {
+  it('takes a real IPv4 address or a host name', () => {
+    expect(isPrinterAddress('192.168.1.100')).toBe(true);
+    expect(isPrinterAddress(' 10.0.0.5 ')).toBe(true);
+    expect(isPrinterAddress('kitchen-printer.local')).toBe(true);
+  });
+  it('catches a slip in the numbers', () => {
+    expect(isPrinterAddress('192.1168.1.100')).toBe(false);
+    expect(isPrinterAddress('192.168.1')).toBe(false);
+    expect(isPrinterAddress('192.168.1.256')).toBe(false);
+    expect(isPrinterAddress('')).toBe(false);
+    expect(isPrinterAddress('192.168..100')).toBe(false);
   });
 });

@@ -5,7 +5,8 @@ import { Text } from '@/ui/text';
 import type { Category, KhPosApi, MenuProduct } from '@/lib/api';
 import type { OfflineData } from '@/lib/offline/data';
 import { useOffline } from '@/lib/offline/provider';
-import { cardPrice, initials, menuCategories, splitTitle } from '@/lib/menu';
+import { cardPrice, initials, menuCategories, menuImage, menuTags, splitTitle } from '@/lib/menu';
+import { fillRows, useMenuColumns, type MenuColumns } from '@/lib/menu-columns';
 import { describeSet, totalItems, type SummaryLabels, type VisibleSet } from '@/lib/promotion-set';
 import { formatMoney, type CurrencyCode } from '@/lib/money';
 import { Card, Chip, Input } from './components';
@@ -155,6 +156,7 @@ export function MenuBrowser({
     () => ({ free: t('promo.free'), percentOff: (v) => `-${v}%`, amountOff: (v) => t('promo.amountOff', { value: `${currency === 'KHR' ? '៛' : '$'}${v}` }) }),
     [t, currency],
   );
+  const [columns, setColumns] = useMenuColumns();
   // under All the sets come first (not while searching); the Promotions chip shows only them
   const showPromotions = promotions.length > 0 && onPromotion && (categoryId === PROMOTIONS_CATEGORY || (categoryId === '' && !query.trim()));
 
@@ -197,11 +199,27 @@ export function MenuBrowser({
       </View>
 
       <View style={styles.chipsBar}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.flex}>
           {chips.map((c) => (
             <Chip key={c.id || 'all'} label={c.title} selected={categoryId === c.id} onPress={() => setCategoryId(c.id)} />
           ))}
         </ScrollView>
+        <View style={styles.columns} accessibilityRole="radiogroup" accessibilityLabel={t('menu.columns')}>
+          {([2, 4] as MenuColumns[]).map((c) => (
+            <Pressable
+              key={c}
+              testID={`menu-columns-${c}`}
+              onPress={() => setColumns(c)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: columns === c }}
+              accessibilityLabel={t('menu.columnsN', { count: c })}
+              hitSlop={6}
+              style={[styles.columnBtn, columns === c && styles.columnBtnOn]}
+            >
+              <Text style={[styles.columnText, columns === c && styles.columnTextOn]}>{c === 2 ? '▦ 2' : '▦ 4'}</Text>
+            </Pressable>
+          ))}
+        </View>
       </View>
 
       {status === 'loading' ? (
@@ -210,21 +228,27 @@ export function MenuBrowser({
         <ErrorState error={error} onRetry={() => void reload()} />
       ) : (
         <FlatList
-          data={categoryId === PROMOTIONS_CATEGORY ? [] : items}
-          keyExtractor={(p) => p.variantId}
-          numColumns={2}
+          key={`cols-${columns}`}
+          data={categoryId === PROMOTIONS_CATEGORY ? [] : fillRows(items, columns)}
+          keyExtractor={(p, i) => p?.variantId ?? `empty-${i}`}
+          numColumns={columns}
           columnWrapperStyle={styles.row}
           contentContainerStyle={[items.length ? styles.grid : styles.gridEmpty, { paddingBottom: space.xl + bottomInset }]}
-          renderItem={({ item }) => (
+          renderItem={({ item }) =>
+            !item ? (
+              <View style={styles.cardWrap} />
+            ) : (
             <ProductCard
+              compact={columns === 4}
               product={item}
               currency={currency}
-              imageUrl={api.imageUrl(item.images?.[0]?.url)}
+              imageUrl={api.imageUrl(menuImage(item))}
               count={inCart?.get(item.variantId) ?? 0}
               onPress={() => onSelect(item)}
               onLongPress={onLongSelect ? () => onLongSelect(item) : undefined}
             />
-          )}
+            )
+          }
           onEndReached={() => void loadMore()}
           onEndReachedThreshold={0.5}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
@@ -282,6 +306,7 @@ function PromotionCard({ entry, labels, busy, disabled, onPress }: { entry: Visi
 
 function ProductCard({
   product,
+  compact,
   currency,
   imageUrl,
   count,
@@ -289,6 +314,8 @@ function ProductCard({
   onLongPress,
 }: {
   product: MenuProduct;
+  /** 4 items a row: smaller text. */
+  compact?: boolean;
   currency: CurrencyCode;
   imageUrl: string | null;
   count: number;
@@ -298,6 +325,7 @@ function ProductCard({
   const { t } = useTranslation();
   const { name, variant } = splitTitle(product.productTitle);
   const { price, original } = cardPrice(product);
+  const tags = menuTags(product);
   return (
     <Pressable
       style={({ pressed }) => [styles.cardWrap, pressed && styles.pressed]}
@@ -318,11 +346,11 @@ function ProductCard({
           <Image source={{ uri: imageUrl }} style={styles.image} resizeMode="cover" accessibilityIgnoresInvertColors />
         ) : (
           <View style={[styles.image, styles.placeholder]}>
-            <Text style={styles.placeholderText}>{initials(name)}</Text>
+            <Text style={[styles.placeholderText, compact && styles.placeholderSmall]}>{initials(name)}</Text>
           </View>
         )}
         <View style={styles.cardBody}>
-          <Text style={styles.name} numberOfLines={2}>
+          <Text style={[styles.name, compact && styles.nameSmall]} numberOfLines={2}>
             {name}
           </Text>
           {variant ? (
@@ -330,8 +358,17 @@ function ProductCard({
               {variant}
             </Text>
           ) : null}
+          {tags.length ? (
+            <View style={styles.tags}>
+              {tags.map((k) => (
+                <Text key={k} style={[styles.tag, styles[`tag_${k}`]]} numberOfLines={1}>
+                  {t(`pform.${k}`)}
+                </Text>
+              ))}
+            </View>
+          ) : null}
           <View style={styles.priceRow}>
-            <Text style={[styles.price, original != null && styles.priceDiscounted]}>{formatMoney(price, currency)}</Text>
+            <Text style={[styles.price, compact && styles.nameSmall, original != null && styles.priceDiscounted]}>{formatMoney(price, currency)}</Text>
             {original != null ? <Text style={styles.original}>{formatMoney(original, currency)}</Text> : null}
           </View>
         </View>
@@ -341,6 +378,11 @@ function ProductCard({
 }
 
 const styles = StyleSheet.create({
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  tag: { fontSize: 11, fontWeight: '700', paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.sm, overflow: 'hidden' },
+  tag_popular: { color: '#b45309', backgroundColor: '#fef3c7' },
+  tag_new: { color: '#047857', backgroundColor: '#d1fae5' },
+  tag_mostOrder: { color: '#be123c', backgroundColor: '#ffe4e6' },
   promoList: { gap: space.sm, paddingBottom: space.sm },
   promoCard: { gap: space.xs, padding: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.card },
   promoWaiting: { borderStyle: 'dashed', borderColor: colors.border },
@@ -365,7 +407,14 @@ const styles = StyleSheet.create({
   clear: { position: 'absolute', right: space.md + 10, top: space.md, height: 42, justifyContent: 'center', zIndex: 1 },
   clearText: { fontSize: 16, color: colors.mutedForeground },
   searchStatus: { fontSize: 12, color: colors.mutedForeground, marginTop: 6 },
-  chipsBar: { backgroundColor: colors.card, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  chipsBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  columns: { flexDirection: 'row', gap: 4, paddingRight: space.md, paddingLeft: space.xs },
+  columnBtn: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  columnBtnOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  columnText: { fontSize: font.small, fontWeight: '700', color: colors.foreground },
+  columnTextOn: { color: colors.primaryForeground },
+  nameSmall: { fontSize: font.small, lineHeight: font.small + 4 },
+  placeholderSmall: { fontSize: 18 },
   chips: { gap: 6, paddingHorizontal: space.md, paddingVertical: space.sm },
   grid: { padding: space.sm, gap: space.sm },
   gridEmpty: { flexGrow: 1 },

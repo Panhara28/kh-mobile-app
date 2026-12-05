@@ -88,11 +88,15 @@
       "typedRoutes": true
     },
     "extra": {
-      "router": {},
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
       "eas": {
-        "projectId": "4e6d8d8c-be6e-4750-b669-09b9bbf10717"
+        "projectId": "4ffa7d39-c64f-4c0e-b163-eefadf8d8399"
       }
     },
-    "owner": "panhara"
+    "owner": "panhara28"
   }
 }

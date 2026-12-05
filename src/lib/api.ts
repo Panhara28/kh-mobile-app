@@ -85,9 +85,14 @@ export interface MenuProduct {
   productTitle: string;
   price?: number | string;
   discountedPrice?: number | null;
-  images?: { url: string; imageOrder: number | null }[];
+  /** All the product's pictures; one bound to a variant has its productVariantId (pick with menuImage). */
+  images?: { url: string; imageOrder: number | null; productVariantId?: string | null }[];
   category?: { id: string; title: string } | null;
   modifiers?: ModifierGroup[] | null;
+  /** Menu tags of this variant, set on the product form. */
+  isPopular?: boolean;
+  isNew?: boolean;
+  isMostOrder?: boolean;
 }
 
 export type TableStatus = 'available' | 'order_taken' | 'cleaning';
@@ -891,10 +896,13 @@ export class KhPosApi {
     return this.moveStatus(orderId, moves);
   }
 
-  /** Product image URLs may be relative to the kh-pos server. */
+  /**
+   * Product image URLs may be relative to the kh-pos server. Phone mode keeps pictures in the phone's storage
+   * (file://, local/phone.ts): those are used as they are.
+   */
   imageUrl(url: string | undefined | null): string | null {
     if (!url) return null;
-    if (/^(https?:\/\/|data:)/i.test(url)) return url;
+    if (/^(https?:\/\/|data:|file:|content:)/i.test(url)) return url;
     return `${this.baseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
   }
 }

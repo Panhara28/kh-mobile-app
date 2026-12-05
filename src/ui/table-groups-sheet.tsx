@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RestaurantTable } from '@/lib/api';
 import { formatMoney, type CurrencyCode } from '@/lib/money';
 import { orderCounts } from '@/lib/order';
+import { showTag } from '@/lib/table-groups';
 import { Badge, Button } from './components';
 import { colors, font, radius, space } from './theme';
 
@@ -14,6 +15,7 @@ import { colors, font, radius, space } from './theme';
  */
 export function TableGroupsSheet({
   table,
+  tagCount,
   groups,
   currency,
   onOpen,
@@ -21,6 +23,8 @@ export function TableGroupsSheet({
   onClose,
 }: {
   table: RestaurantTable;
+  /** The branch's tag count: tags show with as many digits. */
+  tagCount: number;
   /** One seat per group (see lib/table-groups.ts), with the changes waiting on the phone applied. */
   groups: RestaurantTable[];
   currency: CurrencyCode;
@@ -47,12 +51,12 @@ export function TableGroupsSheet({
                 key={g.id}
                 onPress={() => onOpen(g.id)}
                 accessibilityRole="button"
-                accessibilityLabel={`${t('tables.tag')} ${o?.tagNo ?? ''}`}
+                accessibilityLabel={`${t('tables.tag')} ${showTag(o?.tagNo, tagCount)}`}
                 style={({ pressed }) => [styles.group, pressed && styles.pressed]}
               >
                 <View style={styles.tagChip}>
                   <Text style={styles.tagLabel}>{t('tables.tag')}</Text>
-                  <Text style={styles.tagNo}>{o?.tagNo ?? '…'}</Text>
+                  <Text style={styles.tagNo}>{o?.tagNo ? showTag(o.tagNo, tagCount) : '…'}</Text>
                 </View>
                 <View style={styles.groupInfo}>
                   <Text style={styles.groupTitle}>

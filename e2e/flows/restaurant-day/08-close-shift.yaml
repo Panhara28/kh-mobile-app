@@ -1,0 +1,22 @@
+# Step 8: end of the day. Expected in the till: $20 opening + $8.50 = $28.50; count it and close the shift.
+appId: ${APP_ID}
+---
+- openLink: "${LINK_BASE}shift"
+- extendedWaitUntil:
+    visible: "Current shift"
+    timeout: 20000
+- assertVisible: '\$28\.50 . 0.'
+- tapOn: "^Close shift$"
+- tapOn:
+    id: "field-counted-cash-usd"
+- eraseText
+- inputText: "28.5"
+- hideKeyboard
+- takeScreenshot: "08-count"
+- tapOn: "^Close shift$"
+- tapOn: "CLOSE SHIFT"
+- extendedWaitUntil:
+    visible: "No shift is open"
+    timeout: 20000
+- assertVisible: '\$8\.50 \(Qty\. of bills: 1\)'
+- takeScreenshot: "08-shift-closed"

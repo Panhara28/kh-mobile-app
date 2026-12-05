@@ -1,0 +1,28 @@
+# Small restaurant, full day (phone mode), step 1: clear everything kh-pos keeps on this phone (Account > Clear data).
+# DELETES the store, users, products, tables and sales on the phone. Test phones only. The app then shows Register.
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: false
+- openLink: "${LINK_BASE}account"
+- scrollUntilVisible:
+    element: "Clear data on this phone"
+    timeout: 10000
+    optional: true
+- runFlow:
+    # logged in: clear from Account; already logged out (a blank phone) has nothing to clear
+    when:
+      visible: "Clear data on this phone"
+    commands:
+      - tapOn: "Clear data on this phone"
+      - tapOn: "Clear"
+      - runFlow:
+          when:
+            visible: "Delete them and clear"
+          commands:
+            - tapOn: "Delete them and clear"
+# a blank phone opens Register (or the login screen, which links to it)
+- extendedWaitUntil:
+    visible: "Register a new store|Login|Sign in"
+    timeout: 30000
+- takeScreenshot: "01-wiped"

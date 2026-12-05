@@ -1,5 +1,6 @@
 import {
   canManageProducts,
+  variantActions,
   componentChoices,
   emptySupplierPrice,
   firstPrice,
@@ -111,5 +112,15 @@ describe('the label', () => {
     expect(html).toContain('<s>$4.00</s> $3.00');
     expect(html.match(/class="label"/g)).toHaveLength(1);
     expect(labelHtml({ title: 'T', variant: '', barcode: '', price: 1, currency: '$', copies: 999 }).match(/class="label"/g)).toHaveLength(200);
+  });
+});
+
+describe('variantActions', () => {
+  it('offers stock actions only when the product keeps stock', () => {
+    expect(variantActions(false, true)).toEqual(['transaction', 'count', 'stockIn', 'stockOut', 'supplierPrice', 'printLabel']);
+    expect(variantActions(false, false)).toEqual(['supplierPrice', 'printLabel']);
+  });
+  it('a small restaurant has no supplier price', () => {
+    expect(variantActions(true, false)).toEqual(['printLabel']);
   });
 });

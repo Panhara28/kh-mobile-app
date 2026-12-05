@@ -1,5 +1,5 @@
 import type { RestaurantTable, Shift, ShiftReceipt } from './api';
-import { openGroups } from './table-groups';
+import { openGroups, showTag } from './table-groups';
 import { parseKhPosTime, toKhPosTime } from './time';
 import type { CloseShiftPayload, OpenShiftPayload, OutboxCommand } from './offline/types';
 
@@ -185,6 +185,6 @@ export function shiftReceiptHtml(title: string, lines: ShiftLine[]): string {
  * The orders still unpaid on the tables ("T-01", or "T-01 #002" for a Table + Tag group): closing the shift leaves
  * them open, so the cashier is warned before closing (paid in the next shift).
  */
-export function unpaidOrders(tables: RestaurantTable[]): string[] {
-  return tables.flatMap((t) => openGroups(t).map((o) => (o.tagNo ? `${t.table_name} #${o.tagNo}` : t.table_name)));
+export function unpaidOrders(tables: RestaurantTable[], tagCount = 999): string[] {
+  return tables.flatMap((t) => openGroups(t).map((o) => (o.tagNo ? `${t.table_name} #${showTag(o.tagNo, tagCount)}` : t.table_name)));
 }

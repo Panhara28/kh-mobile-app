@@ -6,7 +6,7 @@ import { Text } from '@/ui/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CountableStatus, KhPosApi, MenuProduct, OrderLine, PromotionOption, StaffUser, StatusMove } from '@/lib/api';
 import { appliedPromotionIds, canEditStatus, checkStatusChange, lineNote, lineOptionIds, manualDiscount, resendSummary } from '@/lib/line';
-import { initials, splitTitle } from '@/lib/menu';
+import { initials, menuImage, splitTitle } from '@/lib/menu';
 import { formatMoney, type CurrencyCode } from '@/lib/money';
 import { modifierPrice, statusQty } from '@/lib/order';
 import { Button, Card, Input, Segmented, Stepper } from './components';
@@ -99,7 +99,7 @@ export function CustomizeLine({
 
   if (!line || !orderId) return null;
   const { name, variant } = splitTitle(line.title);
-  const imageUrl = api.imageUrl(product?.images?.[0]?.url);
+  const imageUrl = api.imageUrl(menuImage(product));
   const pending = statusQty(line, 'pending');
   const cooking = statusQty(line, 'cooking') + statusQty(line, 'ready');
   const served = statusQty(line, 'served');

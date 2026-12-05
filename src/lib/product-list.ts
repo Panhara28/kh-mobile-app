@@ -100,6 +100,13 @@ export const hasBranchSwitches = (branch: { isMain?: boolean; useMainBranchVisib
 export type VariantAction = 'transaction' | 'count' | 'stockIn' | 'stockOut' | 'supplierPrice' | 'printLabel';
 export const VARIANT_ACTIONS: VariantAction[] = ['transaction', 'count', 'stockIn', 'stockOut', 'supplierPrice', 'printLabel'];
 
+const STOCK_ACTIONS: VariantAction[] = ['transaction', 'count', 'stockIn', 'stockOut'];
+
+/** The actions a variant offers: no stock actions when the product keeps no stock, no supplier price in a small restaurant (no suppliers). */
+export function variantActions(lite: boolean, keepsStock: boolean): VariantAction[] {
+  return VARIANT_ACTIONS.filter((a) => (keepsStock || !STOCK_ACTIONS.includes(a)) && !(lite && a === 'supplierPrice'));
+}
+
 /** Count and Stock In of a composite variant work on its components, so the cashier is asked first. */
 export const needsComponentChoice = (v: ListVariant, action: VariantAction) => !!v.isComposite && (action === 'count' || action === 'stockIn') && (v.compositeVariants?.length ?? 0) > 0;
 

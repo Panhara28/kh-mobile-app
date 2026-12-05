@@ -40,6 +40,7 @@ describe('unpaid orders when closing a shift', () => {
       { id: '3', table_name: 'T-03', order: null },
     ] as unknown as RestaurantTable[];
     expect(unpaidOrders(tables)).toEqual(['T-01 #001', 'T-01 #002', 'T-02']);
+    expect(unpaidOrders(tables, 50)).toEqual(['T-01 #01', 'T-01 #02', 'T-02']);
     expect(unpaidOrders([])).toEqual([]);
   });
 });

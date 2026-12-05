@@ -30,6 +30,7 @@ import {
   parseProductMenu,
   parseTypePos,
   printerValid,
+  isPrinterAddress,
   menuLink,
   serializeInvoice,
   stripCommas,
@@ -384,14 +385,33 @@ function PrinterFields({ p, onChange, disabled }: { p: { name: string; printer_n
     <View>
       <Field label={t('sg.name')} value={p.name} onChangeText={(s) => onChange({ ...p, name: s })} editable={!disabled} placeholder="Cashier Printer" />
       <Field label={t('sg.deviceName')} value={p.printer_name} onChangeText={(s) => onChange({ ...p, printer_name: s })} editable={!disabled} placeholder="XP-80C" autoCapitalize="none" />
-      <Field label={t('sg.ip')} value={p.ip} onChangeText={(s) => onChange({ ...p, ip: s })} editable={!disabled} placeholder="192.168.1.50" autoCapitalize="none" keyboardType="numbers-and-punctuation" />
+      <Field label={t('sg.ip')} value={p.ip} onChangeText={(s) => onChange({ ...p, ip: s })} editable={!disabled} placeholder="192.168.1.50" autoCapitalize="none" keyboardType="numbers-and-punctuation" error={p.ip.trim() && !isPrinterAddress(p.ip) ? t('sg.badIp') : undefined} />
       <Field label={t('sg.port')} value={String(p.port)} onChangeText={(s) => onChange({ ...p, port: parsePort(s) })} editable={!disabled} keyboardType="number-pad" placeholder="9100" />
     </View>
   );
 }
 
+/** A short test page (English and Khmer) for one printer, so the owner sees the address and the Khmer font work. */
+function testPage(p: { name: string; ip: string; port: number }): string {
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  return `<div style="font-family:sans-serif;font-size:22px;text-align:center;padding:12px 0"><b>BongIT POS</b><br>Test print OK<br>ការសាកល្បងបោះពុម្ព<br><br>${esc(p.name)}<br>${esc(p.ip)}:${p.port}<br>${new Date().toLocaleString()}</div>`;
+}
+
 export function PrintServerEditor({ value, onChange, disabled }: EditorProps) {
   const { t } = useTranslation();
+  const { api } = useSession();
+  const [testing, setTesting] = useState<number | null>(null);
+  async function testPrint(i: number, p: ServerPrinter) {
+    setTesting(i);
+    try {
+      await api.call('POST', '/api/print', { content: [testPage(p)], printer_info: { ip: p.ip.trim(), port: p.port } });
+      Alert.alert(t('sg.testPrinted'), `${p.name} (${p.ip}:${p.port})`);
+    } catch (e) {
+      Alert.alert(t('sg.testFailed'), e instanceof Error ? e.message : String(e));
+    } finally {
+      setTesting(null);
+    }
+  }
   const v = parsePrintServer(value);
   const emit = (printers: ServerPrinter[], group_by = v.group_by) => onChange(serializePrintServer({ ...v, printers, group_by }));
   const [editing, setEditing] = useState<number | null>(null);
@@ -420,6 +440,7 @@ export function PrintServerEditor({ value, onChange, disabled }: EditorProps) {
                 <Button
                   title={t('sg.save')}
                   size="sm"
+                  disabled={!printerValid(draft)}
                   onPress={() => {
                     const next = [...v.printers];
                     next[i] = draft;
@@ -439,6 +460,7 @@ export function PrintServerEditor({ value, onChange, disabled }: EditorProps) {
               {!disabled ? (
                 <View style={styles.buttons}>
                   <Button title={t('sg.edit')} variant="outline" size="sm" onPress={() => { setEditing(i); setDraft({ ...p }); }} />
+                  <Button title={t('sg.testPrint')} variant="outline" size="sm" testID={`printer-test-${i}`} loading={testing === i} disabled={testing !== null || !isPrinterAddress(p.ip)} onPress={() => void testPrint(i, p)} />
                   <Button title={t('sg.remove')} variant="ghost" size="sm" disabled={!canRemovePrinter(v.printers.length)} onPress={() => emit(v.printers.filter((_, k) => k !== i))} />
                 </View>
               ) : null}

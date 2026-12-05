@@ -1,0 +1,13 @@
+# The whole day of a small restaurant, from an empty app. ERASES the app data on the phone: test phones only.
+# Run: .\e2e\run-restaurant-day.ps1 (see e2e/README.md)
+appId: ${APP_ID}
+---
+- runFlow: 01-wipe.yaml
+- runFlow: 02-register.yaml
+- runFlow: 03-setup.yaml
+- runFlow: 04-menu.yaml
+- runFlow: 05-open-shift.yaml
+- runFlow: 06-order.yaml
+- runFlow: 07-payment.yaml
+- runFlow: 08-close-shift.yaml
+- runFlow: 09-verify.yaml

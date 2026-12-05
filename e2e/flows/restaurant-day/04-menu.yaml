@@ -1,0 +1,39 @@
+# Step 4: the menu. A category "Food", then two dishes in it with their prices.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      visible: "All set"
+    commands:
+      - tapOn: "OK"
+- openLink: "${LINK_BASE}categories"
+- extendedWaitUntil:
+    visible: "Categories"
+    timeout: 20000
+- tapOn: '^. Add$'
+- tapOn: "Enter category name"
+- inputText: "Food"
+- hideKeyboard
+- takeScreenshot: "04-category-form"
+- tapOn: "^Save$"
+- extendedWaitUntil:
+    visible: "^Food$"
+    timeout: 15000
+- takeScreenshot: "04-category-saved"
+# two dishes in Food: Fried Rice $3.50 and Iced Coffee $1.50
+- runFlow:
+    file: add-product.yaml
+    env:
+      NAME: Fried Rice
+      PRICE: "3.5"
+- runFlow:
+    file: add-product.yaml
+    env:
+      NAME: Iced Coffee
+      PRICE: "1.5"
+- openLink: "${LINK_BASE}products"
+- extendedWaitUntil:
+    visible: "Iced Coffee"
+    timeout: 15000
+- assertVisible: "Fried Rice"
+- takeScreenshot: "04-products"

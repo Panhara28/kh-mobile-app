@@ -19,10 +19,16 @@ const SHIMS = {
   events: require.resolve('events/'),
   timers: path.join(shims, 'timers.js'),
   tty: path.join(shims, 'tty.js'),
+  // network printers: raw TCP over react-native-tcp-socket (needs the installed app, not Expo Go)
+  net: path.join(shims, 'net.js'),
+  'node:net': path.join(shims, 'net.js'),
 };
+// kh-pos draws printouts with headless Chrome; on the phone a WebView does it (src/ui/print-render-host.tsx)
+const phoneRender = path.join(__dirname, 'src', 'local', 'printing', 'render.ts');
+const corePrinting = path.join(__dirname, 'core', 'lib', 'printing') + path.sep;
 const UNAVAILABLE = new Set([
-  'fs', 'fs/promises', 'path', 'os', 'net', 'tls', 'http', 'https', 'zlib', 'url', 'stream', 'child_process', 'dns', 'dns/promises',
-  'node:stream', 'node:async_hooks', 'node:fs', 'node:path', 'node:os', 'node:net',
+  'fs', 'fs/promises', 'path', 'os', 'tls', 'http', 'https', 'zlib', 'url', 'stream', 'child_process', 'dns', 'dns/promises',
+  'node:stream', 'node:async_hooks', 'node:fs', 'node:path', 'node:os',
   'express', 'exceljs', 'puppeteer-core', '@sparticuz/chromium', 'nodemailer', 'multer', 'qrcode', '@vercel/blob', '@vercel/functions',
   // knex database drivers (never loaded: knex has no connection on the phone)
   'pg', 'pg-query-stream', 'pg-connection-string', 'oracledb', 'tedious', 'sqlite3', 'better-sqlite3', 'mysql', 'mysql2', 'mariadb', 'mariadb/callback',
@@ -39,6 +45,7 @@ const resolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   if (moduleName === '@noble/hashes/crypto') return { type: 'sourceFile', filePath: nobleCrypto };
   if (isServerCode(context.originModulePath)) {
+    if (moduleName === './render' && context.originModulePath.startsWith(corePrinting)) return { type: 'sourceFile', filePath: phoneRender };
     if (SHIMS[moduleName]) return { type: 'sourceFile', filePath: SHIMS[moduleName] };
     if (UNAVAILABLE.has(moduleName)) return { type: 'sourceFile', filePath: unavailable };
   }

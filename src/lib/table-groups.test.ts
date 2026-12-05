@@ -1,5 +1,5 @@
 import { KhPosApi, type FetchFn, type RestaurantTable, type TableOrder } from './api';
-import { groupSeat, lowestFreeTag, openGroups, seatId, splitSeat, tableModeOf, usedTags, waitingSeats } from './table-groups';
+import { groupSeat, lowestFreeTag, openGroups, seatId, showTag, splitSeat, tableModeOf, usedTags, waitingSeats } from './table-groups';
 
 const order = (orderId: string, tagNo: string | null): TableOrder => ({ orderId, invoiceNo: 1, totalAmount: '5', items: [], tagNo });
 const table = (id: string, orders: TableOrder[]): RestaurantTable => ({
@@ -100,5 +100,19 @@ describe('KhPosApi with group seats', () => {
     const { api } = server([table('t1', [order('a', '001'), order('b', '002')])]);
     expect((await api.table('t1~b')).order?.orderId).toBe('b');
     expect((await api.table('t1~new')).order).toBeNull();
+  });
+});
+
+describe('showTag', () => {
+  it('shows as many digits as the tag count has', () => {
+    expect(showTag('005', 50)).toBe('05');
+    expect(showTag('012', 99)).toBe('12');
+    expect(showTag('005', 9)).toBe('5');
+    expect(showTag('005', 200)).toBe('005');
+    expect(showTag('5', 50)).toBe('05');
+  });
+  it('leaves an empty or non-number tag as it is', () => {
+    expect(showTag(null, 50)).toBe('');
+    expect(showTag('A1', 50)).toBe('A1');
   });
 });

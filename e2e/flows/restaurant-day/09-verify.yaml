@@ -1,0 +1,21 @@
+# Step 9: the day shows everywhere: Orders, the Home sales dashboard and the Get started checklist.
+appId: ${APP_ID}
+---
+- openLink: "${LINK_BASE}orders"
+- extendedWaitUntil:
+    visible: "#2026.*"
+    timeout: 20000
+- assertVisible: "Completed"
+- takeScreenshot: "09-orders"
+- openLink: "${LINK_BASE}home"
+- extendedWaitUntil:
+    visible: "Top products"
+    timeout: 20000
+- assertVisible: "Fried Rice.*"
+- assertVisible: "2 sold"
+- takeScreenshot: "09-home"
+- openLink: "${LINK_BASE}getting-started"
+- extendedWaitUntil:
+    visible: "5 of 5 setup steps done"
+    timeout: 20000
+- takeScreenshot: "09-getting-started"

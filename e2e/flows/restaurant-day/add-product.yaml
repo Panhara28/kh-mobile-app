@@ -1,0 +1,28 @@
+# Adds one product (NAME, PRICE) in the category Food. Used by 04-menu.yaml.
+appId: ${APP_ID}
+---
+- openLink: "${LINK_BASE}product-edit/new"
+- extendedWaitUntil:
+    visible:
+      id: "field-product-title"
+    timeout: 20000
+- tapOn:
+    id: "field-product-title"
+- inputText: ${NAME}
+- hideKeyboard
+- tapOn: "^Food$"
+# a new product is not for sale until this is on: without it the dish is not on the table menu
+- tapOn: "^For Sale$"
+- scrollUntilVisible:
+    element:
+      id: "field-set-price-for-all-variants"
+- tapOn:
+    id: "field-set-price-for-all-variants"
+- inputText: ${PRICE}
+- hideKeyboard
+- takeScreenshot: "04-product-form"
+- tapOn: "^Save$"
+- extendedWaitUntil:
+    visible: 'Product (added|saved).'
+    timeout: 20000
+- tapOn: "OK"

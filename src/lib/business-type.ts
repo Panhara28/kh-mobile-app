@@ -25,6 +25,7 @@ export function storeKind(typePos: string | null | undefined): StoreKind {
 /** Modules that belong to certain business types only (web PAGES). Every other module is shared. */
 const ONLY_FOR: Record<string, BusinessType[]> = {
   tables: ['RESTAURANT'],
+  'getting-started': ['RESTAURANT'],
   'table-setup': ['RESTAURANT'],
   'table-layout': ['RESTAURANT'],
   'report-guest-number': ['RESTAURANT'],

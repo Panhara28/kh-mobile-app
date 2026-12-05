@@ -28,3 +28,17 @@ export function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   return (words.length > 1 ? `${words[0]![0]}${words[1]![0]}` : (words[0] ?? '?').slice(0, 2)).toUpperCase();
 }
+
+/**
+ * The picture of one menu item: the one bound to its variant, else the product's own (not bound to a variant),
+ * else its first. kh-pos sends every picture of the product with each of its variants.
+ */
+export function menuImage(p: Pick<MenuProduct, 'variantId' | 'images'> | null | undefined): string | undefined {
+  const images = [...(p?.images ?? [])].sort((a, b) => (a.imageOrder ?? 0) - (b.imageOrder ?? 0));
+  return (images.find((i) => i.productVariantId === p?.variantId) ?? images.find((i) => !i.productVariantId) ?? images[0])?.url;
+}
+
+/** The menu tags of an item, in the order the product form shows them. */
+export function menuTags(p: Pick<MenuProduct, 'isPopular' | 'isNew' | 'isMostOrder'>): ('popular' | 'new' | 'mostOrder')[] {
+  return [p.isPopular && 'popular', p.isNew && 'new', p.isMostOrder && 'mostOrder'].filter(Boolean) as ('popular' | 'new' | 'mostOrder')[];
+}

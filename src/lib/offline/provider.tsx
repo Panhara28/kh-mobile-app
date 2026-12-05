@@ -7,6 +7,7 @@ import { phoneSecretBox } from './phone-secret';
 import { warmModules } from './warm-modules';
 import { getStore } from './store';
 import type { LocalStore } from './types';
+import { menuImage } from '../menu';
 
 interface OfflineValue {
   data: OfflineData;
@@ -71,7 +72,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     if (!data) return;
     data.setOnMenuSaved((menu) => {
       for (const p of menu) {
-        const url = api.imageUrl(p.images?.[0]?.url);
+        const url = api.imageUrl(menuImage(p));
         if (url) void Image.prefetch(url).catch(() => undefined);
       }
     });

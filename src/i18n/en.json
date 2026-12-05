@@ -33,6 +33,8 @@
     "googleNotReady": "Google sign-in is not set up on this server yet. Use your username and password."
   },
   "menu": {
+    "columns": "Items per row",
+    "columnsN": "{{count}} items per row",
     "search": "Search item",
     "all": "All",
     "empty": "No items found",
@@ -423,7 +425,8 @@
     "productGroups": "Product groups",
     "supplierPrices": "Supplier product prices",
     "slots": "Slot",
-    "stockFinding": "Finding and Transfer"
+    "stockFinding": "Finding and Transfer",
+    "gettingStarted": "Get started"
   },
   "range": {
     "today": "Today",
@@ -1716,6 +1719,8 @@
     "createTitle": "Create Product",
     "editTitle": "Edit Product",
     "mainOnly": "Only the main branch can add or edit products.",
+    "created": "Product added.",
+    "updated": "Product saved.",
     "problem_title": "Enter the product title.",
     "problem_variants": "Add at least one variant.",
     "problem_variantName": "Variant #{{n}} needs a name.",
@@ -1872,6 +1877,9 @@
     "convertFailed": "Failed to convert units"
   },
   "sg": {
+    "testPrint": "Test print",
+    "testPrinted": "Test page sent to the printer",
+    "testFailed": "Could not print",
     "settings": "Settings",
     "chooseSection": "Choose a section to configure",
     "noAccess": "Your role doesn't have access to any settings section.",
@@ -1966,6 +1974,7 @@
     "name": "Name",
     "deviceName": "Device Name",
     "ip": "IP Address",
+    "badIp": "Not a valid address. Use four numbers from 0 to 255, e.g. 192.168.1.100.",
     "port": "Port",
     "groupBy": "Group By",
     "item": "Item",
@@ -2195,7 +2204,7 @@
       "add": "Add a printer",
       "categories": "Which printer each category prints to",
       "bad_name": "Every printer needs a name.",
-      "bad_ip": "Every printer needs an IP address.",
+      "bad_ip": "Every printer needs a valid IP address, e.g. 192.168.1.100.",
       "bad_port": "The port is a number from 1 to 65535."
     },
     "tables": {
@@ -2290,5 +2299,71 @@
     "role_SUPERVISOR": "Supervisor",
     "role_Service": "Waiter",
     "role_Cashier": "Cashier"
+  },
+  "start": {
+    "title": "Get started",
+    "cardTitle": "Set up your restaurant",
+    "introTitle": "Set up your small restaurant",
+    "introText": "Follow the steps in order. Each one ticks itself when it is done, here or on the web.",
+    "readyTitle": "Your restaurant is ready",
+    "readyText": "The setup is done. Below is how every working day runs.",
+    "progress": "{{done}} of {{total}} setup steps done",
+    "next": "Next",
+    "continue": "Continue",
+    "seeAll": "All steps",
+    "now": "Now",
+    "optional": "Optional",
+    "done": "Done",
+    "doneCount": "Done · {{count}}",
+    "unknown": "Can't check this offline",
+    "needsFirst": "Do \"{{first}}\" first",
+    "lockedTitle": "Not yet",
+    "lockedText": "\"{{step}}\" needs \"{{first}}\" to be done first.",
+    "goFirst": "Go there",
+    "part_setup": "1. Set up once",
+    "part_setup_hint": "Do this one time, before the first customer.",
+    "part_daily": "2. Every day",
+    "part_daily_hint": "The working day, from opening to closing.",
+    "footnote": "Pull down to check again. You can open this list any time from the menu.",
+    "setup": {
+      "title": "Store setup",
+      "text": "Store name, small restaurant, currency, payment and kitchen printer."
+    },
+    "categories": {
+      "title": "Add categories",
+      "text": "Group the menu, e.g. Food, Drinks, Desserts."
+    },
+    "products": {
+      "title": "Add products",
+      "text": "The dishes and drinks you sell, with their prices."
+    },
+    "tables": {
+      "title": "Add tables",
+      "text": "The tables in the room, so orders can be taken at them."
+    },
+    "payment": {
+      "title": "Payment methods",
+      "text": "How customers pay: cash, KHQR, card..."
+    },
+    "staff": {
+      "title": "Add staff",
+      "text": "Accounts for waiters and cashiers. Skip it if you work alone."
+    },
+    "openShift": {
+      "title": "Open the shift",
+      "text": "At the start of the day, enter the cash in the drawer."
+    },
+    "takeOrder": {
+      "title": "Take an order",
+      "text": "Tables > choose a table > add dishes > Send to kitchen."
+    },
+    "takePayment": {
+      "title": "Take payment",
+      "text": "Open the table > Checkout > choose the payment > print the receipt."
+    },
+    "closeShift": {
+      "title": "Close the shift",
+      "text": "At the end of the day, check no table is unpaid, count the cash and close."
+    }
   }
 }

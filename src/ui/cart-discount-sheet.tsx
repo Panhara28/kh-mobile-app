@@ -81,13 +81,20 @@ export function CartDiscountSheet({ order, currency, busy, onClose, onApply }: {
             {lines.map((l) => {
               const on = !excluded.has(l.orderDetailId);
               const row = preview?.rows.find((r) => r.orderDetailId === l.orderDetailId);
+              // "Soup (Beef)": the variant on its own line (not kh-pos's "ns", a product with no variants)
+              const { name, variant } = splitTitle(l.title);
               return (
                 <Card key={l.orderDetailId} style={styles.card}>
                   <View style={styles.row}>
                     <View style={styles.flex}>
                       <Text style={styles.heading} numberOfLines={2}>
-                        {l.qty} × {splitTitle(l.title).name}
+                        {l.qty} × {name}
                       </Text>
+                      {variant && variant !== 'ns' ? (
+                        <Text style={styles.variant} numberOfLines={1}>
+                          {variant}
+                        </Text>
+                      ) : null}
                       <Text style={styles.muted}>
                         {money(l.netBase)}
                         {row ? ` → ${money(row.final)} (−${money(row.manual)})` : ''}
@@ -133,6 +140,7 @@ export function CartDiscountSheet({ order, currency, busy, onClose, onApply }: {
 }
 
 const styles = StyleSheet.create({
+  variant: { fontSize: font.small, fontWeight: '600', color: colors.primary },
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: colors.page },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: space.lg, backgroundColor: colors.card, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },

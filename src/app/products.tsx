@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Alert, Image, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
@@ -25,13 +25,14 @@ import {
   variantImage,
   variantIsLow,
   variantTitle,
-  VARIANT_ACTIONS,
+  variantActions,
   type ListProduct,
   type ListVariant,
   type VariantAction,
 } from '@/lib/product-list';
 import { useSession } from '@/lib/session';
 import { useBranch } from '@/lib/use-branch';
+import { useStoreKind } from '@/lib/use-modules';
 import { Badge, Button, Card, Chip, Input } from '@/ui/components';
 import { LabelModal, SupplierPriceModal, TransactionsModal } from '@/ui/product-list/variant-modals';
 import { ScreenHeader, useCollapsingHeader } from '@/ui/screen-header';
@@ -57,6 +58,9 @@ export default function ProductsScreen() {
   const { data, state } = useOffline();
   const { currency, warehouseId } = useBranch();
   const writer = useRecordWriter();
+  // a small restaurant keeps no stock, and a product that does not track stock has none to show
+  const lite = useStoreKind().edition === 'LITE';
+  const keepsStock = (p: ListProduct) => !lite && !!p.trackStock;
 
   const [search, setSearch] = useState('');
   const [text, setText] = useState('');
@@ -111,17 +115,26 @@ export default function ProductsScreen() {
   );
 
   const { online, syncVersion } = state;
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      setLoading(true);
-      await load(0);
-      if (!cancelled) setLoading(false);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [load, online, syncVersion]);
+  const loaded = useRef(false);
+  // read again whenever the list is shown (back from adding or editing a product), on a new filter, when kh-pos comes
+  // back and after waiting changes were sent. The full-screen spinner shows only for the first read; later reads swap
+  // the rows in place so the list does not flash.
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
+      void (async () => {
+        if (!loaded.current) setLoading(true);
+        await load(0);
+        loaded.current = true;
+        if (!cancelled) setLoading(false);
+      })();
+      return () => {
+        cancelled = true;
+      };
+      // online and syncVersion are triggers
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [load, online, syncVersion]),
+  );
 
   const isMain = branch ? !!branch.isMain : (user?.warehouse as { isMain?: boolean } | null | undefined)?.isMain !== false;
   const switches = hasBranchSwitches(branch);
@@ -197,7 +210,7 @@ export default function ProductsScreen() {
           {img ? <Image source={{ uri: img }} style={styles.vimg} resizeMode="contain" /> : null}
           <View style={styles.flex}>
             <Text style={styles.vname}>{variantTitle(v)}</Text>
-            <Text style={styles.muted}>SKU: {v.barcode || 'N/A'}</Text>
+            {lite ? null : <Text style={styles.muted}>SKU: {v.barcode || 'N/A'}</Text>}
           </View>
           {v.isComposite ? <Badge tone="outline" text={t('pform.composite')} /> : null}
           <Pressable onPress={() => setOpen({ kind: 'menu', product: p, variant: v })} accessibilityRole="button" accessibilityLabel={t('plist.actions')} hitSlop={8}>
@@ -205,7 +218,7 @@ export default function ProductsScreen() {
           </Pressable>
         </View>
         <View style={styles.row}>
-          <Text style={[styles.muted, low && styles.low]}>{t('plist.stock')}: {v.stock ?? 0}</Text>
+          {keepsStock(p) ? <Text style={[styles.muted, low && styles.low]}>{t('plist.stock')}: {v.stock ?? 0}</Text> : <View />}
           <Text style={styles.price}>{formatMoney(v.price ?? 0, currency)}</Text>
         </View>
         {switches ? (
@@ -262,15 +275,19 @@ export default function ProductsScreen() {
             </Text>
             <View style={styles.chips}>
               <Badge tone="outline" text={t('plist.variants', { count: p.productVariants?.length ?? 0 })} />
-              {low ? <Badge tone="destructive" text={t('plist.lowStock')} /> : null}
+              {low && keepsStock(p) ? <Badge tone="destructive" text={t('plist.lowStock')} /> : null}
               {hasConversion(p) ? <Badge tone="info" text={t('plist.conversion')} /> : null}
             </View>
           </View>
         </View>
         <View style={styles.row}>
-          <Text style={[styles.muted, low && styles.low]}>
-            {t('plist.stock')}: {stock === null ? 'N/A' : stock}
-          </Text>
+          {keepsStock(p) ? (
+            <Text style={[styles.muted, low && styles.low]}>
+              {t('plist.stock')}: {stock === null ? 'N/A' : stock}
+            </Text>
+          ) : (
+            <View />
+          )}
           <Text style={styles.price}>{formatMoney(firstPrice(p), currency)}</Text>
         </View>
         <Text style={styles.muted}>
@@ -374,7 +391,7 @@ export default function ProductsScreen() {
         <Pressable style={styles.overlay} onPress={() => setOpen(null)}>
           <View style={styles.sheet}>
             <Text style={styles.heading}>{title}</Text>
-            {o ? VARIANT_ACTIONS.map((a) => <Button key={a} title={label(a)} variant="outline" onPress={() => runAction(o.product, o.variant, a)} />) : null}
+            {o ? variantActions(lite, keepsStock(o.product)).map((a) => <Button key={a} title={label(a)} variant="outline" onPress={() => runAction(o.product, o.variant, a)} />) : null}
             <Button title={t('common.cancel')} variant="ghost" onPress={() => setOpen(null)} />
           </View>
         </Pressable>

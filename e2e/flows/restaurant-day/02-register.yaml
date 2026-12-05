@@ -1,0 +1,46 @@
+# Step 2: register the new store and its owner (OWNER_USER / OWNER_PASS). Logging in follows by itself, and the
+# app opens the store setup because a new store must be set up before it can sell.
+appId: ${APP_ID}
+env:
+  STORE_NAME: Test Restaurant
+  OWNER_USER: owner
+  OWNER_PASS: Owner1234
+---
+- runFlow:
+    when:
+      notVisible: "Register a new store"
+    commands:
+      - openLink: "${LINK_BASE}register"
+- extendedWaitUntil:
+    visible: "Register a new store"
+    timeout: 20000
+- tapOn:
+    id: "register-store"
+- inputText: ${STORE_NAME}
+- tapOn:
+    id: "register-owner"
+- inputText: "Test Owner"
+- tapOn:
+    id: "register-phone"
+- inputText: "012345678"
+- tapOn:
+    id: "register-address"
+- inputText: "Phnom Penh"
+- tapOn:
+    id: "register-username"
+- inputText: ${OWNER_USER}
+- tapOn:
+    id: "register-password"
+- inputText: ${OWNER_PASS}
+- tapOn:
+    id: "register-confirm"
+- inputText: ${OWNER_PASS}
+- hideKeyboard
+- takeScreenshot: "02-register-filled"
+- tapOn:
+    id: "register-submit"
+# signed in: a new store is taken to its setup
+- extendedWaitUntil:
+    visible: "Store setup|Set up your store|Store details"
+    timeout: 60000
+- takeScreenshot: "02-registered"

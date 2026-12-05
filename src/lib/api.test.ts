@@ -109,6 +109,8 @@ describe('imageUrl', () => {
     expect(a.imageUrl('/uploads/x.jpg')).toBe('http://pos.local:3001/uploads/x.jpg');
     expect(a.imageUrl('uploads/x.jpg')).toBe('http://pos.local:3001/uploads/x.jpg');
     expect(a.imageUrl(null)).toBeNull();
+    // phone mode: a picture saved on the phone
+    expect(a.imageUrl('file:///data/user/0/app/files/khpos-uploads/x.jpg')).toBe('file:///data/user/0/app/files/khpos-uploads/x.jpg');
   });
 });
 

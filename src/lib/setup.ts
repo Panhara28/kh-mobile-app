@@ -2,6 +2,7 @@
  * First-time store setup, like the kh-pos web /admin/setup (GET/PUT/POST /api/setup). Until it is finished kh-pos
  * refuses to open a shift or sell ("Finish the store setup before selling."), so the phone leads the owner through it.
  */
+import { isPrinterAddress } from './settings-general';
 export type SetupStepKey = 'store' | 'type' | 'currency' | 'payment' | 'printers' | 'tables' | 'halls';
 export type SetupSystemType = 'MART' | 'RESTAURANT' | 'CINEMA';
 
@@ -56,7 +57,7 @@ export function printerProblem(printers: SetupPrinter[]): 'none' | 'name' | 'ip'
   if (printers.length === 0) return 'none';
   for (const p of printers) {
     if (!p.name.trim()) return 'name';
-    if (!p.ip.trim()) return 'ip';
+    if (!isPrinterAddress(p.ip)) return 'ip';
     const port = Number(p.port);
     if (!Number.isInteger(port) || port < 1 || port > 65535) return 'port';
   }
