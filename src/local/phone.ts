@@ -69,7 +69,48 @@ export async function erasePhoneDatabase(): Promise<void> {
   openPhoneDatabase();
 }
 
-const uploadsDir = () => `${FileSystem.documentDirectory}khpos-uploads/`;
+/** Where pictures are kept: `file://…/khpos-uploads/` (the main device serves them to others, lan-host.ts). */
+export const uploadsDir = () => `${FileSystem.documentDirectory}khpos-uploads/`;
+
+/**
+ * A copy of this device's kh-pos database (every store, user, product and sale; not the pictures) as a file in the
+ * cache folder, for the share sheet. Returns its file:// address.
+ */
+export async function exportPhoneBackup(): Promise<string> {
+  openPhoneDatabase();
+  db!.execSync('PRAGMA wal_checkpoint(FULL);');
+  const bytes = await db!.serializeAsync();
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+  const uri = `${FileSystem.cacheDirectory}kh-pos-backup-${stamp}.db`;
+  await FileSystem.writeAsStringAsync(uri, Buffer.from(bytes).toString('base64'), { encoding: FileSystem.EncodingType.Base64 });
+  return uri;
+}
+
+/** Thrown when a picked file is not a KH POS backup. */
+export class NotABackupError extends Error {}
+
+/**
+ * Replaces this device's kh-pos database with a backup file (from exportPhoneBackup). The file is checked first: if it
+ * is not a KH POS database nothing changes. A backup from an older app is brought up to date.
+ */
+export async function restorePhoneBackup(fileUri: string): Promise<void> {
+  const b64 = await FileSystem.readAsStringAsync(fileUri, { encoding: FileSystem.EncodingType.Base64 });
+  let copy: SQLite.SQLiteDatabase;
+  try {
+    copy = await SQLite.deserializeDatabaseAsync(new Uint8Array(Buffer.from(b64, 'base64')));
+  } catch {
+    throw new NotABackupError('Not a database');
+  }
+  try {
+    const tables = copy.getAllSync<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('user', 'warehouse', 'setting')");
+    if (tables.length !== 3) throw new NotABackupError('Not a KH POS database');
+    openPhoneDatabase();
+    await SQLite.backupDatabaseAsync({ sourceDatabase: copy, destDatabase: db! });
+  } finally {
+    await copy.closeAsync().catch(() => undefined);
+  }
+  migrate(driver!, migrations as { name: string; sql: string }[]);
+}
 
 // Pictures (products, categories, logo): kept on the phone; the server put them in cloud storage.
 setPhoneRoute('POST', '/api/upload', async (body) => {

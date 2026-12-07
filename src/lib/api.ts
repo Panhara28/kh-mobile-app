@@ -341,11 +341,16 @@ export class KhPosApi {
     private readonly getToken: () => string | null,
     private readonly fetchFn: FetchFn = fetch,
     private readonly timeoutMs = 20_000,
+    /** kh-pos runs on a phone: this one, or the shop's main device (local/lan-host.ts). */
+    private readonly phoneKhPos = baseUrl === PHONE_ORIGIN,
   ) {}
 
-  /** kh-pos runs on this phone (src/local), not on a server: no web pages (QR menu, invoice preview) to link to. */
+  /**
+   * kh-pos runs on a phone (src/local: this one or the shop's main device), not on a kh-pos-v2 server: no web pages (QR
+   * menu, invoice preview) to link to, and answers come whole (no streaming).
+   */
   get onPhone(): boolean {
-    return this.baseUrl === PHONE_ORIGIN;
+    return this.phoneKhPos;
   }
 
   /** The login token, for the one place that needs to hand it to a page of kh-pos itself (the invoice preview). */
@@ -490,10 +495,16 @@ export class KhPosApi {
     if (!this.baseUrl) throw new ApiError('notConfigured', undefined, 'No server address (EXPO_PUBLIC_KHPOS_URL)');
     if (this.onPhone) {
       // on the phone the clean-up runs right here: its progress events come all at once at the end
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const headers: Record<string, string> = { ...getDeviceHeaders(), 'Content-Type': 'application/json' };
       const token = this.getToken();
       if (token) headers.Authorization = `Bearer ${token}`;
-      const res = await this.fetchFn(`${this.baseUrl}/api/setting/clean`, { method: 'POST', headers, body: '{}' });
+      let res: Response;
+      try {
+        // the shop's main device may be out of reach
+        res = await this.fetchFn(`${this.baseUrl}/api/setting/clean`, { method: 'POST', headers, body: '{}' });
+      } catch (e) {
+        throw new ApiError('network', undefined, e instanceof Error ? e.message : String(e));
+      }
       if (res.status === 401) throw new ApiError('unauthorized', 401);
       if (res.status === 403) throw new ApiError('forbidden', 403);
       if (!res.ok) throw new ApiError('server', res.status, 'Unexpected response from server');

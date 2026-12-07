@@ -2,10 +2,12 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, KhPosApi, type StaffUser } from './api';
-import { KHPOS_MODE, KHPOS_URL, PHONE_ORIGIN } from './config';
+import { PHONE_ORIGIN } from './config';
+import { saveConnection, useConnection, type Connection } from './connection';
 import { loadDevice } from './device';
 import { getStore } from './offline/store';
 import { normalizeUsername, OfflineLogin, rememberLogin } from './offline-login';
+import { PAIR_HEADER } from './pairing';
 import { SecureStoreVault } from './secure-vault';
 
 const TOKEN_KEY = 'khpos_staff_token';
@@ -36,6 +38,13 @@ async function forgetOfflineLogin(username: string): Promise<void> {
   }
 }
 
+/** `fetch` for kh-pos on this phone (src/local). */
+const phoneFetch = ((url: string, init?: RequestInit) => require('../local/phone').phoneFetch(url, init)) as unknown as typeof fetch;
+
+/** `fetch` for the shop's main device: every request carries the pairing code (the main device refuses others). */
+const pairedFetch = (code: string) =>
+  ((url: string, init?: RequestInit) => fetch(url, { ...init, headers: { ...((init?.headers as Record<string, string> | undefined) ?? {}), [PAIR_HEADER]: code } })) as typeof fetch;
+
 export type SessionStatus =
   | 'loading' // checking a saved token
   | 'signedOut'
@@ -54,6 +63,12 @@ interface SessionValue {
    * language stay.
    */
   wipePhone(): Promise<void>;
+  /**
+   * Uses another place for kh-pos (this device's own data, or the shop's main device). What this device kept of the
+   * old one (saved copies, changes not sent yet, offline logins) is cleared and the staff member is signed out; this
+   * device's own database is kept.
+   */
+  switchConnection(c: Connection): Promise<void>;
   retry(): void;
 }
 
@@ -71,13 +86,18 @@ const SessionContext = createContext<SessionValue | null>(null);
  */
 export function SessionProvider({ children }: { children: ReactNode }) {
   const tokenRef = useRef<string | null>(null);
-  // kh-pos on this phone (its own database, no server), or a kh-pos-v2 server in server mode
+  const connection = useConnection();
+  // kh-pos on this phone (its own database, no server), on the shop's main device, or a kh-pos-v2 server
+  // made once: the API clients read the current token when they send a request, never during render
+  const [getToken] = useState(() => () => tokenRef.current);
   const api = useMemo(
     () =>
-      KHPOS_MODE === 'phone'
-        ? new KhPosApi(PHONE_ORIGIN, () => tokenRef.current, ((url: string, init?: RequestInit) => require('../local/phone').phoneFetch(url, init)) as unknown as typeof fetch)
-        : new KhPosApi(KHPOS_URL, () => tokenRef.current),
-    [],
+      connection.kind === 'own'
+        ? new KhPosApi(PHONE_ORIGIN, getToken, phoneFetch)
+        : connection.kind === 'main'
+          ? new KhPosApi(connection.url, getToken, pairedFetch(connection.code), 20_000, true)
+          : new KhPosApi(connection.url, getToken),
+    [connection, getToken],
   );
   const [status, setStatus] = useState<SessionStatus>('loading');
   const [user, setUser] = useState<StaffUser | null>(null);
@@ -227,15 +247,29 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [api, saveUser, loginOffline],
   );
 
-  const wipePhone = useCallback(async () => {
+  /** Saved copies, changes not sent yet and offline logins: what this device keeps of the kh-pos it uses. */
+  const forgetCopies = useCallback(async () => {
     const store = await getStore();
     // the offline logins are in secure storage, one per staff member who signed in on this phone
     for (const key of await store.cacheKeys('profile:')) await vault.remove(key.slice('profile:'.length)).catch(() => undefined);
     await store.clearAll();
+  }, []);
+
+  const wipePhone = useCallback(async () => {
+    await forgetCopies();
     // kh-pos on this phone: its store, users, products and sales go too, so the app starts again at Register
-    if (KHPOS_MODE === 'phone') await (require('../local/phone') as typeof import('../local/phone')).erasePhoneDatabase();
+    if (connection.kind === 'own') await (require('../local/phone') as typeof import('../local/phone')).erasePhoneDatabase();
     await signOutLocally();
-  }, [signOutLocally]);
+  }, [signOutLocally, forgetCopies, connection]);
+
+  const switchConnection = useCallback(
+    async (c: Connection) => {
+      await forgetCopies();
+      await signOutLocally();
+      saveConnection(c);
+    },
+    [signOutLocally, forgetCopies],
+  );
 
   const value = useMemo<SessionValue>(
     () => ({
@@ -245,12 +279,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       login,
       logout: signOutLocally,
       wipePhone,
+      switchConnection,
       retry: () => {
         setStatus('loading');
         setAttempt((a) => a + 1);
       },
     }),
-    [status, user, api, login, signOutLocally, wipePhone],
+    [status, user, api, login, signOutLocally, wipePhone, switchConnection],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

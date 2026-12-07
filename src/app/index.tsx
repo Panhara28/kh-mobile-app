@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { Eye, EyeOff, LockKeyhole, UserRound } from 'lucide-react-native';
 import { isLanguage, type Language } from '@/i18n';
+import { useConnection } from '@/lib/connection';
 import { useSession } from '@/lib/session';
 import { AuthInput, BrandBackdrop, LanguageSwitch, OutlineButton, PrimaryButton } from '@/ui/auth-kit';
 import { errorKind } from '@/ui/states';
@@ -51,6 +52,7 @@ const LOGO_RATIO = 745 / 852;
 export default function Login() {
   const { t, i18n } = useTranslation();
   const { login, api } = useSession();
+  const connection = useConnection();
 
   // Like the web: a kh-pos with no users yet (new, or all its data wiped) opens on Register.
   // Unreachable: stay here (staff who signed in on this phone before can log in offline).
@@ -268,6 +270,11 @@ export default function Login() {
           <Pressable onPress={() => router.push('/register')} accessibilityRole="link" hitSlop={8}>
             <Text style={styles.register}>
               {t('login.newStore')} <Text style={styles.registerLink}>{t('login.register')}</Text>
+            </Text>
+          </Pressable>
+          <Pressable testID="login-devices" onPress={() => router.push('/devices')} accessibilityRole="link" hitSlop={8}>
+            <Text style={styles.register}>
+              {connection.kind === 'main' ? t('login.onMainDevice') : t('login.otherDevice')} <Text style={styles.registerLink}>{t('login.devices')}</Text>
             </Text>
           </Pressable>
           <Text style={styles.powered}>

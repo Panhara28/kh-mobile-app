@@ -169,6 +169,7 @@ export default function AccountScreen() {
         </Card>
 
         {can(user, 'setting', 'read') ? <Button title={t('more.settings')} variant="outline" onPress={() => router.push('/settings')} /> : null}
+        <Button title={t('devices.title')} variant="outline" onPress={() => router.push('/devices')} />
 
         <View>
           <Button

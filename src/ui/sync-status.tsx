@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/ui/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { KHPOS_MODE } from '@/lib/config';
+import { useConnection } from '@/lib/connection';
 import { describeCommand } from '@/lib/offline/describe';
 import { storeInfo } from '@/lib/offline/store';
 import { useOffline } from '@/lib/offline/provider';
@@ -17,6 +17,7 @@ import { colors, font, radius, space } from './theme';
  */
 export function SyncBadge() {
   const { t } = useTranslation();
+  const ownData = useConnection().kind === 'own';
   const { state, moduleSync } = useOffline();
   const [open, setOpen] = useState(false);
   const saving = state.online && state.pending === 0 && moduleSync.running;
@@ -34,7 +35,7 @@ export function SyncBadge() {
           ? t('offline.waiting', { count: state.pending })
           : saving
             ? t('offline.modulesPill', { percent: Math.min(99, Math.round((moduleSync.done / Math.max(1, moduleSync.total)) * 100)) })
-            : KHPOS_MODE === 'phone' ? t('offline.onPhone') : t('offline.online');
+            : ownData ? t('offline.onPhone') : t('offline.online');
 
   return (
     <>
@@ -75,6 +76,7 @@ export function StaleBanner({ savedAt }: { savedAt: number | null }) {
 /** Sync status, "Sync now", and the changes waiting or failed (retry / discard). */
 export function SyncSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { t } = useTranslation();
+  const ownData = useConnection().kind === 'own';
   const insets = useSafeAreaInsets();
   const { state, engine, data, syncNow, moduleSync } = useOffline();
   const [names, setNames] = useState<Map<string, string>>(new Map());
@@ -140,7 +142,7 @@ export function SyncSheet({ visible, onClose }: { visible: boolean; onClose: () 
           </View>
 
           <Text style={[styles.status, { color: state.online ? colors.success : colors.warning }]}>
-            {KHPOS_MODE === 'phone' ? t('offline.statusPhone') : state.online ? t('offline.statusOnline') : t('offline.statusOffline')}
+            {ownData ? t('offline.statusPhone') : state.online ? t('offline.statusOnline') : t('offline.statusOffline')}
           </Text>
           <Text style={styles.rowMeta}>
             {state.lastSyncedAt ? t('offline.lastSynced', { time: clock(new Date(state.lastSyncedAt)) }) : t('offline.neverSynced')}

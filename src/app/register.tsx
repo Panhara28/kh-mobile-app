@@ -5,7 +5,7 @@ import { Alert, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { KeyboardView } from '@/ui/keyboard-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EMPTY_REGISTER, registerProblem, type RegisterForm } from '@/lib/register';
-import { KHPOS_MODE } from '@/lib/config';
+import { useConnection } from '@/lib/connection';
 import { useSession } from '@/lib/session';
 import { DEMO_PASSWORD, DEMO_STAFF } from '@/local/demo-seed';
 import { Button, Field } from '@/ui/components';
@@ -19,6 +19,7 @@ import { colors, font, radius, space } from '@/ui/theme';
  */
 export default function RegisterScreen() {
   const { t } = useTranslation();
+  const ownData = useConnection().kind === 'own';
   const { api, login } = useSession();
   const [form, setForm] = useState<RegisterForm>(EMPTY_REGISTER);
   const [problem, setProblem] = useState<string | null>(null);
@@ -79,6 +80,14 @@ export default function RegisterScreen() {
       <ScreenHeader title={t('register.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <KeyboardView style={styles.flex}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          {ownData ? (
+            // a new phone opens here (its own data is empty): the shop may already be set up on its main device
+            <View style={styles.joinBox}>
+              <Text style={styles.joinTitle}>{t('register.joinTitle')}</Text>
+              <Text style={styles.demoText}>{t('register.joinText')}</Text>
+              <Button testID="register-join" title={t('register.joinButton')} onPress={() => router.push('/devices')} />
+            </View>
+          ) : null}
           <Text style={styles.lead}>{t('register.text')}</Text>
           <Field label={t('register.storeName')} value={form.martName} onChangeText={set('martName')} testID="register-store" />
           <Field label={t('register.ownerName')} value={form.ownerName} onChangeText={set('ownerName')} testID="register-owner" />
@@ -90,7 +99,7 @@ export default function RegisterScreen() {
           <Field label={t('register.confirmPassword')} value={form.confirmPassword} onChangeText={set('confirmPassword')} testID="register-confirm" secureTextEntry />
           {problem ? <Text style={styles.error}>{problem}</Text> : null}
           <Button testID="register-submit" title={t('register.submit')} size="lg" loading={busy} onPress={() => void submit()} />
-          {KHPOS_MODE === 'phone' ? (
+          {ownData ? (
             <View style={styles.demoBox}>
               <Text style={styles.demoText}>{t('demo.hint')}</Text>
               <Button title={t('demo.button')} variant="outline" disabled={busy || !!demo} onPress={askDemo} />
@@ -120,6 +129,8 @@ const styles = StyleSheet.create({
   lead: { fontSize: font.small, color: colors.mutedForeground, lineHeight: 20 },
   gap: { height: space.sm },
   error: { fontSize: font.small, color: colors.destructive },
+  joinBox: { padding: space.md, gap: space.sm, borderRadius: radius.lg, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.brandFrom },
+  joinTitle: { fontSize: font.body, fontWeight: '700', color: colors.foreground, textAlign: 'center' },
   demoBox: { marginTop: space.lg, paddingTop: space.lg, gap: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   demoText: { fontSize: font.small, color: colors.mutedForeground, lineHeight: 20, textAlign: 'center' },
   overlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, backgroundColor: 'rgba(15,23,42,0.45)' },
