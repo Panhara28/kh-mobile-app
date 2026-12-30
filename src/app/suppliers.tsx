@@ -117,7 +117,7 @@ export default function SuppliersScreen() {
   const set = (patch: Partial<SupplierFormData>) => setEditing((e) => (e && e.form ? { ...e, form: { ...e.form, ...patch } } : e));
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader scrollY={scrollY} title={t('more.suppliers')} right={mayAdd ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => setEditing({ row: null, form: emptySupplierForm() })} /> : undefined} />
       <View style={styles.filters}>
         <Input value={search} onChangeText={setSearch} placeholder={t('admin.search')} autoCorrect={false} accessibilityLabel={t('admin.search')} />

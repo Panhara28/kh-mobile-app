@@ -129,7 +129,7 @@ export default function ModifiersScreen() {
   const problem = f ? modifierProblem(f) : null;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader scrollY={scrollY} title={t('more.modifiers')} right={mayAdd ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => { setShowProblem(false); setEditing({ row: null, form: emptyModifierForm() }); }} /> : undefined} />
       <View style={styles.filters}>
         <Input value={search} onChangeText={setSearch} placeholder={t('admin.search')} autoCorrect={false} accessibilityLabel={t('admin.search')} />

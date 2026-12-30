@@ -127,7 +127,7 @@ export default function PurchaseOrderScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader title={t('po.details')} />
       <ScrollView contentContainerStyle={styles.content}>
         <Card style={styles.card}>

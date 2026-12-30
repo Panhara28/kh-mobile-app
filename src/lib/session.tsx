@@ -39,6 +39,7 @@ async function forgetOfflineLogin(username: string): Promise<void> {
 }
 
 /** `fetch` for kh-pos on this phone (src/local). */
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded only when used: phone-only native code, kept out of tests and the web
 const phoneFetch = ((url: string, init?: RequestInit) => require('../local/phone').phoneFetch(url, init)) as unknown as typeof fetch;
 
 /** `fetch` for the shop's main device: every request carries the pairing code (the main device refuses others). */
@@ -258,6 +259,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const wipePhone = useCallback(async () => {
     await forgetCopies();
     // kh-pos on this phone: its store, users, products and sales go too, so the app starts again at Register
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded only when used: phone-only native code, kept out of tests and the web
     if (connection.kind === 'own') await (require('../local/phone') as typeof import('../local/phone')).erasePhoneDatabase();
     await signOutLocally();
   }, [signOutLocally, forgetCopies, connection]);

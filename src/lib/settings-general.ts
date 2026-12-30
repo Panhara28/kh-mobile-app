@@ -357,6 +357,24 @@ export function serializePrintServer(v: PrintServerValue): string {
   return JSON.stringify({ ...v.rest, group_by: v.group_by, printers: v.printers });
 }
 
+/**
+ * The printer that prints receipts when a payment is complete: the one picked for receipts (receipt_printer_id in
+ * PRINT_SERVER), else the first printer of Print Server. None only when Print Server has no printer (then the
+ * tablet's print dialog).
+ */
+export function receiptPrinterOf(v: PrintServerValue): ServerPrinter | null {
+  const id = typeof v.rest.receipt_printer_id === 'string' ? v.rest.receipt_printer_id : '';
+  const usable = v.printers.filter((p) => p.ip);
+  return (id && usable.find((p) => p.id === id)) || usable[0] || null;
+}
+
+export function withReceiptPrinter(v: PrintServerValue, printerId: string | null): PrintServerValue {
+  const rest = { ...v.rest };
+  if (printerId) rest.receipt_printer_id = printerId;
+  else delete rest.receipt_printer_id;
+  return { ...v, rest };
+}
+
 export const newPrinterId = () => Math.random().toString(36).slice(2, 10);
 
 /**

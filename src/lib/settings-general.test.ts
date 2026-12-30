@@ -221,3 +221,18 @@ describe('isPrinterAddress', () => {
     expect(isPrinterAddress('192.168..100')).toBe(false);
   });
 });
+
+describe('receipt printer', () => {
+  it('is chosen by id, kept with the other printer settings, and removed with none', () => {
+    const { parsePrintServer, serializePrintServer, receiptPrinterOf, withReceiptPrinter } = jest.requireActual('./settings-general');
+    const v = parsePrintServer(JSON.stringify({ group_by: 'ITEM', printers: [{ id: 'k', name: 'Kitchen', ip: '192.168.1.50', port: 9100 }, { id: 'c', name: 'Cashier', ip: '192.168.1.51', port: 9100 }], print_server_ip: '' }));
+    expect(receiptPrinterOf(v)?.name).toBe('Kitchen'); // nothing picked: the first printer
+    const chosen = parsePrintServer(serializePrintServer(withReceiptPrinter(v, 'c')));
+    expect(receiptPrinterOf(chosen)?.name).toBe('Cashier');
+    expect(chosen.rest.print_server_ip).toBe('');
+    expect(receiptPrinterOf(parsePrintServer(serializePrintServer(withReceiptPrinter(chosen, null))))?.name).toBe('Kitchen');
+    // the picked printer removed later: the first one again; no printer at all: none
+    expect(receiptPrinterOf({ ...chosen, printers: chosen.printers.filter((p: { id: string }) => p.id !== 'c') })?.name).toBe('Kitchen');
+    expect(receiptPrinterOf({ ...chosen, printers: [] })).toBeNull();
+  });
+});

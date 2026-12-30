@@ -1,6 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QrCode, Users } from 'lucide-react-native';
 import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
@@ -10,11 +10,13 @@ import { ApiError, type RestaurantTable } from '@/lib/api';
 import { formatMoney, type CurrencyCode } from '@/lib/money';
 import { applyOutbox } from '@/lib/offline/overlay';
 import { useOffline } from '@/lib/offline/provider';
+import { can } from '@/lib/line';
 import { orderCounts } from '@/lib/order';
 import { useSession } from '@/lib/session';
 import { invoiceLink, tableMenuLink } from '@/lib/qr';
 import { groupSeat, lowestFreeTag, openGroups, seatId, showTag, splitSeat, usedTags, waitingSeats } from '@/lib/table-groups';
 import { useBranch } from '@/lib/use-branch';
+import { useShift } from '@/lib/use-shift';
 import { BrandMark } from '@/ui/brand-mark';
 import { QrSheet } from '@/ui/qr-sheet';
 import { SeatGroupSheet } from '@/ui/seat-group-sheet';
@@ -89,6 +91,10 @@ export default function TablesScreen() {
   }
 
   function openTable(table: RestaurantTable) {
+    if (needsShift) {
+      askForShift();
+      return;
+    }
     const seated = tagMode ? (groups.get(table.id) ?? []).length > 0 : !!table.order;
     if (table.status === 'cleaning' && !seated) {
       void markClean(table);
@@ -149,9 +155,35 @@ export default function TablesScreen() {
   // (other staff and the web POS change tables too).
   // It also reloads after changes were sent to kh-pos and when kh-pos is back.
   const { syncVersion, online } = state;
+  // whoever takes payment needs an open shift: said here, before the guests are served, not only at checkout
+  const { shift, loaded: shiftLoaded, reload: reloadShift } = useShift();
+  const needsShift = shiftLoaded && !shift && can(user, 'shift', 'create');
+  /** No shift open: orders are taken and paid in a shift, so it is opened first. */
+  const askForShift = useCallback(() => {
+    Alert.alert(t('checkout.openShift'), t('tables.noShift'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('checkout.openShift'), onPress: () => router.push('/shift') },
+    ]);
+  }, [t]);
+  // asked once each time Tables is opened (the bottom tab), as soon as it is known that no shift is open
+  const [focused, setFocused] = useState(false);
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!focused || !needsShift || asked.current) return;
+    asked.current = true;
+    askForShift();
+  }, [focused, needsShift, askForShift]);
+  useFocusEffect(
+    useCallback(() => {
+      asked.current = false;
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
   useFocusEffect(
     useCallback(() => {
       void load();
+      void reloadShift();
       const h = setInterval(() => void load(), REFRESH_MS);
       return () => clearInterval(h);
     // syncVersion and online are triggers: reload when changes were sent or kh-pos came back

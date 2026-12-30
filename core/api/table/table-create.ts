@@ -1,5 +1,6 @@
 // @ts-nocheck
 // GENERATED from kh-pos-v2 by scripts/sync-core.mjs. Do not edit: change kh-pos-v2, then sync.
+import { HttpError } from "../../lib/server-functions/customer-scope";
 import { table_restaurant_tables } from "../../generated/tables";
 import { Formatter } from "../../lib/formatter";
 import { generateId } from "../../lib/generate-id";
@@ -24,6 +25,9 @@ export const createTable = withAuthApi<RestaurantTable>(
   async ({ db, body, userAuth }) => {
     const user = userAuth.admin!;
     const input = restaurantTableSchema.parse(body);
+    // two tables of a branch never share a name (orders, tickets and reports name the table)
+    const same = await db.first("SELECT 1 AS ok FROM restaurant_tables WHERE warehouse_id = ? AND deleted_at IS NULL AND lower(trim(table_name)) = lower(trim(?)) LIMIT 1", [user.currentWarehouseId, input.tableNumber]);
+    if (same) throw new HttpError(409, `There is already a table named ${input.tableNumber}`);
 
     const data: table_restaurant_tables = {
       id: generateId(),

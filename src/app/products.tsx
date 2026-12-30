@@ -219,7 +219,7 @@ export default function ProductsScreen() {
         </View>
         <View style={styles.row}>
           {keepsStock(p) ? <Text style={[styles.muted, low && styles.low]}>{t('plist.stock')}: {v.stock ?? 0}</Text> : <View />}
-          <Text style={styles.price}>{formatMoney(v.price ?? 0, currency)}</Text>
+          <Text style={styles.price}>{v.price == null ? t('menu.noPrice') : formatMoney(v.price, currency)}</Text>
         </View>
         {switches ? (
           <View style={styles.switches}>
@@ -288,7 +288,7 @@ export default function ProductsScreen() {
           ) : (
             <View />
           )}
-          <Text style={styles.price}>{formatMoney(firstPrice(p), currency)}</Text>
+          <Text style={styles.price}>{p.productVariants?.[0]?.price == null ? t('menu.noPrice') : formatMoney(firstPrice(p), currency)}</Text>
         </View>
         <Text style={styles.muted}>
           {(p.productCategories ?? []).map((c) => c.title).filter(Boolean).join(', ') || t('plist.noCategory')}
@@ -327,7 +327,7 @@ export default function ProductsScreen() {
   const title = o ? `${o.product.title ?? ''}${o.variant.name && o.variant.name !== 'ns' ? ` (${variantTitle(o.variant)})` : ''}` : '';
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader scrollY={scrollY}
         title={t('more.products')}
         right={

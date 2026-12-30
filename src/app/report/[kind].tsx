@@ -57,7 +57,7 @@ export default function ReportScreen() {
   const hasDates = REPORT_HAS_DATES[kind] ?? false;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader title={t(`reports.${kind}`)} />
       {hasDates ? <DateRangeBar initial="today" onChange={(r) => setRange(r)} /> : null}
       {hasDates && !range ? <EmptyState title={t('reports.pickDates')} /> : <Body kind={kind} range={range} />}

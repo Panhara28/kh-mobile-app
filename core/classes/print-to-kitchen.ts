@@ -520,7 +520,37 @@ async function getPrinterInfo(
       if (printer) return printer;
     }
   }
-  return null;
+
+  // A sub-category with no printer of its own prints where its parent does ("Rice dishes" under "Food").
+  const parents = await tx.query<{ printer: string | null }>(
+    `SELECT wcp.printer_id AS printer
+       FROM product_variant v
+       JOIN product_categories pc ON pc.product_id = v.product_id
+       JOIN product_category c ON c.id = pc.category_id
+       JOIN warehouse_category_printer wcp ON wcp.category_id = c.parent_id AND wcp.warehouse_id = ?
+      WHERE v.id = ?`,
+    [user.currentWarehouseId, productVariantId],
+  );
+  for (const row of parents) {
+    if (row.printer) {
+      const printer = await getPrinterById(row.printer, tx, user);
+      if (printer) return printer;
+    }
+  }
+
+  // A branch with one kitchen printer: everything prints there, no category needs linking.
+  const only = await branchPrinters(tx, user);
+  return only.length === 1 ? only[0]! : null;
+}
+
+async function branchPrinters(tx: Db, user?: UserInfo) {
+  const settings = await tx.row<table_setting>("setting", { AND: [{ option: "PRINT_SERVER" }, { warehouse: user?.currentWarehouseId }] });
+  try {
+    const { printers, print_server_ip }: Printers = JSON.parse(settings.value);
+    return (printers ?? []).filter((p) => p?.ip).map((p) => ({ ...p, print_server_ip }));
+  } catch {
+    return [];
+  }
 }
 
 async function getPrinterById(printerId: string, tx: Db, user?: UserInfo) {

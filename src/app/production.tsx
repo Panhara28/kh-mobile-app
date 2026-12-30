@@ -88,7 +88,7 @@ export default function ProductionScreen() {
   const mayAdd = can(user, 'production', 'create');
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader scrollY={scrollY} title={t('more.production')} right={mayAdd ? <Button title={`+ ${t('production.add')}`} size="sm" onPress={() => setAdding(true)} /> : undefined} />
       {staleAt !== false ? <StaleBanner savedAt={staleAt} /> : null}
       {loading ? (

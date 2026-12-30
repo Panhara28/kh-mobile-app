@@ -118,7 +118,7 @@ export default function TableSetupScreen() {
   const err = (field: string) => (problem === field ? t('tableSetup.required') : undefined);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader
         title={t('tableSetup.title')}
         right={

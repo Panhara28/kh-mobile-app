@@ -75,7 +75,7 @@ export default function StockFindingScreen() {
   }, [load, online, syncVersion]);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader scrollY={scrollY} title={t('more.stockFinding')} />
       <View style={styles.filters}>
         <Text style={styles.muted}>{t('finding.help')}</Text>

@@ -46,6 +46,7 @@ let currentCode = '';
 export function startLanHost(code: string): void {
   currentCode = code;
   if (server) return;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded only when used: phone-only native code, kept out of tests and the web
   const mod = require('react-native-tcp-socket') as { default?: TcpSockets } & TcpSockets;
   const s = (mod.default ?? mod).createServer((socket: TcpSocket) => serve(socket));
   s.on('error', (e: Error) => {

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/ui/text';
 import type { Category, KhPosApi, MenuProduct } from '@/lib/api';
 import type { OfflineData } from '@/lib/offline/data';
 import { useOffline } from '@/lib/offline/provider';
-import { cardPrice, initials, menuCategories, menuImage, menuTags, splitTitle } from '@/lib/menu';
+import { fetchAllPages } from '@/lib/catalog';
+import { categoryKeys, childrenOf, menuTree, missingParents, topLevel, withMissingParents } from '@/lib/category-tree';
+import { cardPrice, hasPrice, initials, menuImage, menuTags, splitTitle } from '@/lib/menu';
 import { fillRows, useMenuColumns, type MenuColumns } from '@/lib/menu-columns';
 import { describeSet, totalItems, type SummaryLabels, type VisibleSet } from '@/lib/promotion-set';
 import { formatMoney, type CurrencyCode } from '@/lib/money';
@@ -56,7 +58,9 @@ export function MenuBrowser({
 }) {
   const { t } = useTranslation();
   const [categories, setCategories] = useState<Category[]>([]);
+  /** The parent chip chosen ('' = All), and the sub-category chip under it ('' = all of the parent). */
   const [categoryId, setCategoryId] = useState('');
+  const [subId, setSubId] = useState('');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<MenuProduct[]>([]);
@@ -78,11 +82,27 @@ export function MenuBrowser({
 
   useEffect(() => {
     if (!warehouseId) return;
+    let live = true;
     data.categories(warehouseId).then(
-      (c) => setCategories(menuCategories(c.data)),
-      () => setCategories([]),
+      async (c) => {
+        let list = c.data;
+        // the menu list leaves out parents that hold no products themselves: take them from the full list (staff who
+        // may not read categories see the sub-categories on their own)
+        if (missingParents(list)) {
+          type Row = { id: string; title: string; parentId?: string | null };
+          const all = await data
+            .cachedRead('categories-full', warehouseId, () => fetchAllPages<Row>(async (o, l) => (await api.call<{ result: { data: Row[]; total: number } }>('GET', `/api/category?limit=${Math.min(l, 100)}&offset=${o}`)).result))
+            .then((r) => r.data, () => [] as Row[]);
+          list = withMissingParents(list, all);
+        }
+        if (live) setCategories(menuTree(list));
+      },
+      () => live && setCategories([]),
     );
-  }, [data, warehouseId, online]);
+    return () => {
+      live = false;
+    };
+  }, [data, api, warehouseId, online]);
 
   useEffect(() => {
     onProducts?.(items);
@@ -96,7 +116,9 @@ export function MenuBrowser({
         setHasMore(false);
         return;
       }
-      const { data: page, stale } = await data.menu({ warehouse: warehouseId, search: query, categoryId, limit: PAGE_SIZE, offset });
+      // a parent shows its own items and its sub-categories' items
+      const keys = subId || (categoryId ? categoryKeys(categories, categoryId).join(',') : '');
+      const { data: page, stale } = await data.menu({ warehouse: warehouseId, search: query, categoryId: keys, limit: PAGE_SIZE, offset });
       if (id !== requestId.current) return; // a newer search or category won
       fromSaved.current = stale;
       setItems((prev) => {
@@ -106,7 +128,7 @@ export function MenuBrowser({
       });
       setHasMore(page.length === PAGE_SIZE);
     },
-    [data, warehouseId, query, categoryId],
+    [data, warehouseId, query, categoryId, subId, categories],
   );
 
   const reload = useCallback(async () => {
@@ -120,9 +142,17 @@ export function MenuBrowser({
     }
   }, [loadPage]);
 
+  // a new search or category: show loading, then the new page (set in a microtask, not during the effect itself)
   useEffect(() => {
-    setStatus('loading');
-    void reload();
+    let live = true;
+    void Promise.resolve().then(() => {
+      if (!live) return;
+      setStatus('loading');
+      return reload();
+    });
+    return () => {
+      live = false;
+    };
   }, [reload]);
 
   // kh-pos is reachable again: swap the saved menu for the live one.
@@ -149,9 +179,14 @@ export function MenuBrowser({
   }
 
   const chips = useMemo(
-    () => [{ id: '', title: t('menu.all') }, ...(promotions.length > 0 ? [{ id: PROMOTIONS_CATEGORY, title: t('promo.category') }] : []), ...categories],
+    () => [{ id: '', title: t('menu.all') }, ...(promotions.length > 0 ? [{ id: PROMOTIONS_CATEGORY, title: t('promo.category') }] : []), ...topLevel(categories)],
     [categories, promotions.length, t],
   );
+  const subChips = useMemo(() => (categoryId && categoryId !== PROMOTIONS_CATEGORY ? childrenOf(categories, categoryId) : []), [categories, categoryId]);
+  function chooseCategory(id: string) {
+    setCategoryId(id);
+    setSubId('');
+  }
   const labels: SummaryLabels = useMemo(
     () => ({ free: t('promo.free'), percentOff: (v) => `-${v}%`, amountOff: (v) => t('promo.amountOff', { value: `${currency === 'KHR' ? '៛' : '$'}${v}` }) }),
     [t, currency],
@@ -201,7 +236,7 @@ export function MenuBrowser({
       <View style={styles.chipsBar}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.flex}>
           {chips.map((c) => (
-            <Chip key={c.id || 'all'} label={c.title} selected={categoryId === c.id} onPress={() => setCategoryId(c.id)} />
+            <Chip key={c.id || 'all'} label={c.title} selected={categoryId === c.id} onPress={() => chooseCategory(c.id)} />
           ))}
         </ScrollView>
         <View style={styles.columns} accessibilityRole="radiogroup" accessibilityLabel={t('menu.columns')}>
@@ -221,6 +256,17 @@ export function MenuBrowser({
           ))}
         </View>
       </View>
+      {subChips.length > 0 ? (
+        // the chosen parent's sub-categories: tap one to narrow down, or "All" for the whole parent
+        <View style={styles.subBar}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            <Chip label={t('menu.allOf', { name: chips.find((c) => c.id === categoryId)?.title ?? '' })} selected={subId === ''} onPress={() => setSubId('')} />
+            {subChips.map((c) => (
+              <Chip key={c.id} label={c.title} selected={subId === c.id} onPress={() => setSubId(c.id)} />
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
 
       {status === 'loading' ? (
         <LoadingState />
@@ -244,7 +290,7 @@ export function MenuBrowser({
               currency={currency}
               imageUrl={api.imageUrl(menuImage(item))}
               count={inCart?.get(item.variantId) ?? 0}
-              onPress={() => onSelect(item)}
+              onPress={() => (hasPrice(item) ? onSelect(item) : Alert.alert(t('menu.noPriceTitle'), t('menu.noPriceText')))}
               onLongPress={onLongSelect ? () => onLongSelect(item) : undefined}
             />
             )
@@ -325,6 +371,7 @@ function ProductCard({
   const { t } = useTranslation();
   const { name, variant } = splitTitle(product.productTitle);
   const { price, original } = cardPrice(product);
+  const priced = hasPrice(product);
   const tags = menuTags(product);
   return (
     <Pressable
@@ -333,7 +380,7 @@ function ProductCard({
       onLongPress={onLongPress}
       delayLongPress={350}
       accessibilityRole="button"
-      accessibilityLabel={`${name} ${formatMoney(price, currency)}${count ? `, ${count}` : ''}`}
+      accessibilityLabel={`${name} ${priced ? formatMoney(price, currency) : t('menu.noPrice')}${count ? `, ${count}` : ''}`}
       accessibilityHint={onLongPress ? t('cart.hint') : undefined}
     >
       {count > 0 ? (
@@ -368,7 +415,7 @@ function ProductCard({
             </View>
           ) : null}
           <View style={styles.priceRow}>
-            <Text style={[styles.price, compact && styles.nameSmall, original != null && styles.priceDiscounted]}>{formatMoney(price, currency)}</Text>
+            <Text style={[styles.price, compact && styles.nameSmall, original != null && styles.priceDiscounted, !priced && styles.noPrice]}>{priced ? formatMoney(price, currency) : t('menu.noPrice')}</Text>
             {original != null ? <Text style={styles.original}>{formatMoney(original, currency)}</Text> : null}
           </View>
         </View>
@@ -416,6 +463,7 @@ const styles = StyleSheet.create({
   nameSmall: { fontSize: font.small, lineHeight: font.small + 4 },
   placeholderSmall: { fontSize: 18 },
   chips: { gap: 6, paddingHorizontal: space.md, paddingVertical: space.sm },
+  subBar: { backgroundColor: colors.muted, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   grid: { padding: space.sm, gap: space.sm },
   gridEmpty: { flexGrow: 1 },
   row: { gap: space.sm },
@@ -446,6 +494,7 @@ const styles = StyleSheet.create({
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 4 },
   price: { fontSize: font.body, fontWeight: '700', color: colors.foreground },
   priceDiscounted: { color: colors.success },
+  noPrice: { color: colors.mutedForeground, fontWeight: '600' },
   original: { fontSize: 12, color: colors.mutedForeground, textDecorationLine: 'line-through' },
   more: { marginVertical: space.lg },
 });

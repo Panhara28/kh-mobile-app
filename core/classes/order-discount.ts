@@ -26,6 +26,7 @@ import {
 } from "../lib/promotion-set";
 import { UserInfo } from "../lib/server-functions/get-auth-from-token";
 import type { Db } from "../db/db";
+import { HttpError } from "../lib/server-functions/customer-scope";
 import { PromotionSetService } from "./promotion-set";
 import {
   getOrderDetail,
@@ -177,6 +178,9 @@ export class OrderDiscountService {
         );
 
         const subtotalAmount = Number(orderItem.price) * Number(orderItem.qty);
+        if (!Number.isFinite(amount) || amount < 0 || (discountType === "PERCENTAGE" ? amount > 100 : amount > subtotalAmount + 0.005)) {
+          throw new HttpError(400, "The discount must be between 0 and the item's total");
+        }
 
         const subtotalCents = Math.round(subtotalAmount * 100);
         const discountAmount =

@@ -1,5 +1,7 @@
 import { barShare, breakdownSections, busiestHours, dateQuery, expiryList, guestSections, hourLabel, profitByDay, salesByDay, stockSections, summaryRows, topItems, totalSales, voidLoss, type ExpiryItem, type GuestRow, type SaleBreakdownRow, type StockRow, type VoidRow } from './reports';
 
+import { expiryDashboard, expiryTotals, filterExpiry } from './reports';
+
 describe('sales', () => {
   const lines = [
     { qty: 2, total_amount: '5.50', paid_at: '2026-10-19' },
@@ -104,8 +106,6 @@ describe('void and expiry', () => {
     expect(barShare(5, 0)).toBe(0);
   });
 });
-
-import { expiryDashboard, expiryTotals, filterExpiry } from './reports';
 
 describe('expiry filters like the web', () => {
   const mk = (over: Partial<ExpiryItem>): ExpiryItem => ({ variant: { id: 'v1', name: '1kg', sku: 77, barcode: 'BC1', basicProduct: { title: 'Rice' } }, slot: { id: 's1', name: 'Shelf' }, categories: [{ categoryId: 'c1' }], expiryDate: '2026-11-01', quantity: 2, value: 10, status: 'warning', daysLeft: 12, ...over });

@@ -162,7 +162,7 @@ export default function BranchesScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader scrollY={scrollY} title={t('more.branches')} right={mayAdd ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => open(null)} /> : undefined} />
       {staleAt !== false ? <StaleBanner savedAt={staleAt} /> : null}
       {rows === null ? (

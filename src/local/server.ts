@@ -76,7 +76,7 @@ function answer(status: number, text: string, headers?: Headers): LocalResponse 
   };
 }
 
-type PhoneRoute = (body: unknown) => Promise<{ status: number; json: unknown }>;
+type PhoneRoute = (body: unknown, headers: Record<string, string>) => Promise<{ status: number; json: unknown }>;
 const phoneRoutes = new Map<string, PhoneRoute>();
 /** A route the phone answers itself instead of the kh-pos-v2 code (e.g. picture uploads go to the phone's storage). */
 export function setPhoneRoute(method: string, path: string, fn: PhoneRoute) {
@@ -92,13 +92,21 @@ export function localFetch(input: string, init: { method?: string; headers?: Rec
   return run;
 }
 
+/**
+ * One kh-pos call without waiting in the queue: only for a phone route, which already runs in its turn and would wait
+ * for itself (local/menu-import runs every product through kh-pos inside one transaction this way).
+ */
+export function dispatch(input: string, init: { method?: string; headers?: Record<string, string>; body?: string | null } = {}): Promise<LocalResponse> {
+  return handle(input, init);
+}
+
 async function handle(input: string, init: { method?: string; headers?: Record<string, string>; body?: string | null }): Promise<LocalResponse> {
   const method = (init.method ?? 'GET').toUpperCase();
   const url = new URL(input, LOCAL_ORIGIN);
   const own = phoneRoutes.get(`${method} ${url.pathname}`);
   if (own) {
     try {
-      const r = await own(init.body ? JSON.parse(init.body) : undefined);
+      const r = await own(init.body ? JSON.parse(init.body) : undefined, init.headers ?? {});
       return answer(r.status, JSON.stringify(r.json));
     } catch (e) {
       return answer(500, JSON.stringify({ success: false, error: e instanceof Error ? e.message : String(e) }));

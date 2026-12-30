@@ -74,7 +74,7 @@ export default function UserImportScreen() {
   const warnings = userRowWarnings(rows);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader title={t('uimport.title')} />
       <ScrollView contentContainerStyle={styles.content}>
         <Card style={styles.card}>

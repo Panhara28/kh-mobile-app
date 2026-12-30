@@ -9,6 +9,7 @@ import { Text } from '@/ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { canAddCategory, canDeleteCategory, categoryFormOf, categoryProblem, emptyCategoryForm, initials, isReadOnlyField, matches, printerLabel, saleText, saleTone, saveBody, toggleBody, type CategoryFormData, type CategoryItem, type PrinterItem, type SaleStatus } from '@/lib/categories';
 import { fetchAllPages } from '@/lib/catalog';
+import { childrenOf, hasChildren, parentChoices, treeRows } from '@/lib/category-tree';
 import { can } from '@/lib/line';
 import { useOffline } from '@/lib/offline/provider';
 import { isUnsent } from '@/lib/offline/records';
@@ -113,7 +114,7 @@ export default function CategoriesScreen() {
     }
     const body = saveBody(e.form, e.row ?? undefined);
     const id = e.row?.id ?? Crypto.randomUUID();
-    const shownRow = { id, title: body.title, description: body.description, imageUrl: body.imageUrl, printerId: body.printerId, sortOrder: body.sortOrder, excludeFeeDelivery: body.excludeFeeDelivery, markExtraFee: body.markExtraFee };
+    const shownRow = { id, title: body.title, parentId: body.parentId, description: body.description, imageUrl: body.imageUrl, printerId: body.printerId, sortOrder: body.sortOrder, excludeFeeDelivery: body.excludeFeeDelivery, markExtraFee: body.markExtraFee };
     // kept on the phone and sent later when kh-pos can't be reached
     void (async () => {
       setBusy(true);
@@ -130,6 +131,11 @@ export default function CategoriesScreen() {
   }
 
   function remove(c: CategoryItem) {
+    // its sub-categories would be left without a parent: they are moved or deleted first
+    if (hasChildren(listed ?? [], c.id)) {
+      Alert.alert(t('categories.hasSubTitle'), t('categories.hasSubText', { count: childrenOf(listed ?? [], c.id).length }));
+      return;
+    }
     Alert.alert(t('categories.deleteTitle'), t('categories.deleteAsk'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
@@ -168,13 +174,17 @@ export default function CategoriesScreen() {
     ]);
   }
 
-  const shown = (listed ?? []).filter((c) => matches(c, search));
+  const all = listed ?? [];
+  const byId = new Map(all.map((c) => [c.id, c]));
+  // parents with their sub-categories under them; a search lists what matches, each with its parent's name
+  const shown = search.trim() ? all.filter((c) => matches(c, search)).map((item) => ({ item, depth: (item.parentId && byId.has(item.parentId) ? 1 : 0) as 0 | 1 })) : treeRows(all);
+  const parents = editing ? parentChoices(all, editing.row?.id) : [];
   const f = editing?.form;
   const ro = (field: 'title' | 'description' | 'image' | 'sortOrder') => isReadOnlyField(isMain, field);
   const toneColor = (tone: 'success' | 'destructive' | 'warning') => (tone === 'success' ? colors.success : tone === 'destructive' ? colors.destructive : colors.warning);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader scrollY={scrollY} title={t('more.categories')} right={mayAdd ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => { setProblem(false); setEditing({ row: null, form: emptyCategoryForm() }); }} /> : undefined} />
       <View style={styles.filters}>
         <Input value={search} onChangeText={setSearch} placeholder={t('admin.search')} autoCorrect={false} accessibilityLabel={t('admin.search')} />
@@ -187,12 +197,13 @@ export default function CategoriesScreen() {
           onScroll={onScroll}
           scrollEventThrottle={16}
           data={shown}
-          keyExtractor={(c) => c.id}
+          keyExtractor={(r) => r.item.id}
           contentContainerStyle={styles.list}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
           ListEmptyComponent={<EmptyState title={t('admin.empty')} />}
-          renderItem={({ item: c }) => (
-            <Card style={styles.card}>
+          renderItem={({ item: { item: c, depth } }) => (
+            <Card style={depth === 1 ? { ...styles.card, ...styles.sub } : styles.card}>
+              {depth === 1 && byId.get(c.parentId ?? '') ? <Text style={styles.parentName}>{`${byId.get(c.parentId ?? '')!.title} ›`}</Text> : null}
               <View style={styles.row}>
                 {c.imageUrl ? <Image source={{ uri: c.imageUrl }} style={styles.img} resizeMode="contain" /> : <View style={[styles.img, styles.noimg]}><Text style={styles.initials}>{initials(c.title)}</Text></View>}
                 <View style={styles.flex}>
@@ -207,6 +218,7 @@ export default function CategoriesScreen() {
                 <Text style={styles.muted}>{t('categories.productsForSale')}</Text>
               </View>
               <View style={styles.chips}>
+                {depth === 0 && hasChildren(all, c.id) ? <Badge tone="info" text={t('categories.subN', { count: childrenOf(all, c.id).length })} /> : null}
                 <Badge tone="outline" text={c.printer?.name ?? printers.find((p) => p.id === c.printerId)?.name ?? t('categories.noPrinter')} />
                 <Badge tone="outline" text={t('categories.sortN', { n: c.sortOrder ?? 0 })} />
                 <Badge tone={c.excludeFeeDelivery ? 'warning' : 'outline'} text={c.excludeFeeDelivery ? t('categories.feeExcluded') : t('categories.feeIncluded')} />
@@ -245,6 +257,18 @@ export default function CategoriesScreen() {
                 <Input value={f.title} onChangeText={(v) => setEditing({ ...editing, form: { ...f, title: v } })} placeholder={t('categories.titleHint')} editable={!ro('title')} accessibilityLabel={t('categories.title')} />
                 {problem && categoryProblem(f) ? <Text style={styles.error}>{t('admin.required')}</Text> : null}
 
+                <Text style={styles.label}>{t('categories.parent')}</Text>
+                {editing.row && hasChildren(all, editing.row.id) ? (
+                  <Text style={styles.muted}>{t('categories.parentHasSub')}</Text>
+                ) : (
+                  <View style={styles.chips}>
+                    <Chip label={t('categories.noParent')} selected={!f.parentId} onPress={() => !ro('title') && setEditing({ ...editing, form: { ...f, parentId: '' } })} />
+                    {parents.map((p) => (
+                      <Chip key={p.id} label={p.title} selected={f.parentId === p.id} onPress={() => !ro('title') && setEditing({ ...editing, form: { ...f, parentId: p.id } })} />
+                    ))}
+                  </View>
+                )}
+
                 <Text style={styles.label}>{t('categories.description')}</Text>
                 <Input value={f.description} onChangeText={(v) => setEditing({ ...editing, form: { ...f, description: v } })} multiline editable={!ro('description')} accessibilityLabel={t('categories.description')} />
 
@@ -279,6 +303,8 @@ const styles = StyleSheet.create({
   filters: { backgroundColor: colors.card, padding: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   list: { padding: space.md, gap: space.sm },
   card: { padding: space.md, gap: space.sm, borderRadius: radius.lg },
+  sub: { marginLeft: space.lg, borderLeftWidth: 3, borderLeftColor: colors.brandFrom },
+  parentName: { fontSize: font.small, fontWeight: '600', color: colors.brandFrom },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   img: { width: 56, height: 56, borderRadius: radius.md, backgroundColor: colors.muted },

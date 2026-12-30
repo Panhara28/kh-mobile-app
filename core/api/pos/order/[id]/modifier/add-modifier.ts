@@ -42,6 +42,10 @@ export const addOrderModifier = withAuthApi<
       await assertItemInOrder(db, orderId, input.orderDetailId);
       await assertItemNotStarted(db, input.orderDetailId);
       input.price = await modifierPriceOf(db, input.modifierItemId);
+    } else {
+      // staff: the item must be one of this order's, and an option costs its menu price (a note keeps the price typed)
+      await assertItemInOrder(db, params?.id || "", input.orderDetailId);
+      if (input.modifierItemId !== "notes") input.price = await modifierPriceOf(db, input.modifierItemId);
     }
     await modifierService.addOrderModifier(input);
     return NextResponse.json({ success: true, result: true });

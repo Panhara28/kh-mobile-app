@@ -44,8 +44,19 @@ export const tableLayoutGenerate = withAuthApi(
       OFFSET_Y,
     );
 
+    // Numbers go on after the branch's tables with that prefix (T-11, T-12... after T-10): a name is never used twice.
+    const taken = new Set(existing.map((t) => String(t.table_name ?? "").trim().toLowerCase()));
+    let next = 1;
+    const nextName = () => {
+      let name = "";
+      do name = `${input.default.key}-${String(next++).padStart(2, "0")}`;
+      while (taken.has(name.toLowerCase()));
+      taken.add(name.toLowerCase());
+      return name;
+    };
+
     for (let i = 0; i < input.count; i++) {
-      const tableName = `${input.default.key}-${String(i + 1).padStart(2, "0")}`;
+      const tableName = nextName();
       const col = i % GRID_COLUMNS;
       const row = Math.floor(i / GRID_COLUMNS);
       const newTable: table_restaurant_tables = {

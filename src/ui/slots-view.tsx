@@ -128,7 +128,7 @@ export function SlotsView({ warehouseId }: { warehouseId: string }) {
   const f = editing?.form;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader scrollY={scrollY} title={t('more.slots')} right={mayAdd ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => setEditing({ row: null, form: emptySlot() })} /> : undefined} />
       <View style={styles.filters}>
         <Input value={typed} onChangeText={setTyped} placeholder={t('admin.search')} autoCorrect={false} accessibilityLabel={t('admin.search')} />

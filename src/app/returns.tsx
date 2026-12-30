@@ -77,7 +77,7 @@ export default function ReturnsScreen() {
   }, [load, online, syncVersion]);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader scrollY={scrollY} title={t('more.returns')} />
       <View style={styles.filters}>
         <View style={styles.row}>

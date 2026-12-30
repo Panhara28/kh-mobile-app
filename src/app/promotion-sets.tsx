@@ -46,7 +46,7 @@ export default function PromotionSetsScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader scrollY={scrollY} title={t('more.promotionSets')} right={can(user, 'discount', 'create') ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => router.push({ pathname: '/promotion-set/[id]', params: { id: Crypto.randomUUID(), isNew: '1' } } as never)} /> : undefined} />
       <View style={styles.tabs}>
         <Chip label={t('discounts.tabDiscounts')} selected={false} onPress={() => router.replace('/discounts')} />

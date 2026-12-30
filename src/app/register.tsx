@@ -76,7 +76,7 @@ export default function RegisterScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader title={t('register.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <KeyboardView style={styles.flex}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">

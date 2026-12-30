@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode, type Ref, type ComponentRef } from 'react';
+import { createContext, useContext, useState, type ReactNode, type Ref, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -315,10 +315,13 @@ function NumberInput({
 }) {
   const [text, setText] = useState(String(value));
   const [focused, setFocused] = useState(false);
-  // Follow the +/− buttons and server updates, but not while the user is typing.
-  useEffect(() => {
-    if (!focused) setText(String(value));
-  }, [value, focused]);
+  // Follow the +/− buttons and server updates, but not while the user is typing (React's "adjust state when a prop
+  // changes": compared during render, no effect).
+  const [followed, setFollowed] = useState(value);
+  if (!focused && followed !== value) {
+    setFollowed(value);
+    setText(String(value));
+  }
 
   const commit = () => {
     const n = clampInt(text, min, max, value);

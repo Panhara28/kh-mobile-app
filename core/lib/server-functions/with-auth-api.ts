@@ -7,6 +7,7 @@ import { assertSetupComplete } from "../../classes/setup";
 import { getWarehouseInfo, isInWarehouseZone } from "../../classes/authentication/customer-auth";
 import { Logger, LogLevel } from "../logger";
 import { isPermitted, requiredPermission } from "./api-permissions";
+import { branchScopeError } from "./branch-scope";
 import getAuthFromToken, { getCustomerAuthFromToken, getSystemAdmin, type UserAuth } from "./get-auth-from-token";
 import { decodeDeviceLabel, getClientIp, resolveDeviceName } from "./parse-user-agent";
 import withDatabaseApi from "./with-database-api";
@@ -84,6 +85,12 @@ export default function withAuthApi<ParamType = unknown, InputType = unknown, Ou
       if (required && !isPermitted(userAuth.admin.role, required)) {
         return NextResponse.json({ success: false, error: "Forbidden" } as OutputType, { status: 403 });
       }
+    }
+
+    // Branch check: staff reach only their own branch's orders and tables, and only that order's items.
+    if (userAuth.admin && !userAuth.actingAdmin) {
+      const refused = await branchScopeError(db, req.nextUrl.pathname, body, userAuth.admin);
+      if (refused) return NextResponse.json({ success: false, error: refused } as OutputType, { status: 403 });
     }
 
     // Selling is locked until the branch's first-time setup is finished.

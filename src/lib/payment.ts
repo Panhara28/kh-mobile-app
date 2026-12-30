@@ -34,23 +34,27 @@ export const newPayment = (currency: 'USD' | 'KHR' = 'USD'): PaymentDraft => ({ 
 const num = (v: string) => Number(v) || 0;
 const clean = (n: number) => (Number.isFinite(n) ? String(Math.round(n * 1e6) / 1e6) : '0');
 
+/**
+ * An amount in the line's currency, in the store's currency (what kh-pos calls amountUsd: the branch currency, riel in
+ * a riel store). The same currency is the same amount; otherwise it is converted at the rate.
+ */
+export function inStoreCurrency(amount: number, lineCurrency: 'USD' | 'KHR', ctx: PaymentContext): number {
+  if (lineCurrency === ctx.branchCurrency) return amount;
+  return lineCurrency === 'USD' ? amount * ctx.exchangeRate : amount / ctx.exchangeRate;
+}
+
 /** What the cashier typed in the amount box. */
 export function setPaymentAmount(p: PaymentDraft, text: string, ctx: PaymentContext): PaymentDraft {
-  const typed = num(text);
-  const amountUsd = p.currency === 'USD' ? text : clean(ctx.branchCurrency === 'USD' ? typed / ctx.exchangeRate : typed * ctx.exchangeRate);
+  const amountUsd = p.currency === ctx.branchCurrency ? text : clean(inStoreCurrency(num(text), p.currency, ctx));
   return { ...p, amount: text, amountUsd };
 }
 
-/** Switching the line between USD and KHR converts what is already typed. */
+/** Switching the line between USD and KHR converts what is already typed (dollars × rate = riel). */
 export function setPaymentCurrency(p: PaymentDraft, currency: 'USD' | 'KHR', ctx: PaymentContext): PaymentDraft {
   if (p.currency === currency) return p;
   const cur = num(p.amount);
-  const usdBranch = ctx.branchCurrency === 'USD';
-  let next: number;
-  if (p.currency === 'USD' && currency === 'KHR') next = usdBranch ? cur * ctx.exchangeRate : cur / ctx.exchangeRate;
-  else next = usdBranch ? cur / ctx.exchangeRate : cur * ctx.exchangeRate;
-  const amountUsd = currency === 'USD' ? next : usdBranch ? next / ctx.exchangeRate : next * ctx.exchangeRate;
-  return { ...p, currency, amount: clean(next), amountUsd: clean(amountUsd) };
+  const next = currency === 'KHR' ? cur * ctx.exchangeRate : cur / ctx.exchangeRate;
+  return { ...p, currency, amount: clean(next), amountUsd: clean(inStoreCurrency(next, currency, ctx)) };
 }
 
 const cents = (n: number) => Math.round(n * 100) / 100;

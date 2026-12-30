@@ -1,4 +1,4 @@
-import { cardPrice, initials, menuCategories, menuImage, menuTags, splitTitle } from './menu';
+import { cardPrice, hasPrice, initials, menuCategories, menuImage, menuTags, splitTitle } from './menu';
 
 describe('menu helpers', () => {
   it('splits "Product (Variant)" titles', () => {
@@ -53,5 +53,15 @@ describe('menuTags', () => {
   it('lists the tags set on the variant', () => {
     expect(menuTags({ isPopular: true, isNew: false, isMostOrder: true })).toEqual(['popular', 'mostOrder']);
     expect(menuTags({})).toEqual([]);
+  });
+});
+
+describe('a product with no price', () => {
+  it('has no price (not a free one): an empty price is not 0', () => {
+    expect(hasPrice({ price: null })).toBe(false);
+    expect(hasPrice({ price: undefined })).toBe(false);
+    expect(hasPrice({ price: '' })).toBe(false);
+    expect(hasPrice({ price: 0 })).toBe(true);
+    expect(hasPrice({ price: '10000' })).toBe(true);
   });
 });

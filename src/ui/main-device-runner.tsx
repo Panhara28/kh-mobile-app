@@ -18,6 +18,7 @@ export function MainDeviceRunner() {
 
   useEffect(() => {
     if (!active) return;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded only when used: phone-only native code, kept out of tests and the web
     const lan = require('@/local/lan-host') as typeof import('@/local/lan-host');
     lan.startLanHost(host.code);
     void activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => undefined);

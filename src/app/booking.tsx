@@ -125,7 +125,7 @@ export default function BookingScreen() {
   const money = (v: number) => formatMoney(v, currency);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader scrollY={scrollY} title={t('more.booking')} right={can(user, 'accounting', 'create') ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => { setProblem(null); setAdding(emptyBooking()); }} /> : undefined} />
       <DateRangeBar initial="month" onChange={(r) => setRange(r)} />
       <View style={styles.chips}>

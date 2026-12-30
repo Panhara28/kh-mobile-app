@@ -11,6 +11,9 @@ export function splitTitle(productTitle: string): { name: string; variant: strin
  * Price to show, like the web menu card: the variant's discounted price when there is one,
  * with the original price struck through.
  */
+/** Whether the product has a price (an imported dish waiting for one has none; it is not free). */
+export const hasPrice = (p: { price?: unknown }): boolean => p.price != null && p.price !== '' && Number.isFinite(Number(p.price));
+
 export function cardPrice(p: Pick<MenuProduct, 'price' | 'discountedPrice'>): { price: number; original: number | null } {
   const base = Number(p.price ?? 0) || 0;
   const discounted = p.discountedPrice == null ? null : Number(p.discountedPrice);

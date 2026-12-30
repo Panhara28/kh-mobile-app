@@ -156,6 +156,7 @@ function Navigator() {
         <Stack.Screen name="products" />
         <Stack.Screen name="product-edit/[id]" />
         <Stack.Screen name="product-import" />
+        <Stack.Screen name="menu-import" />
         <Stack.Screen name="stock-counting" />
         <Stack.Screen name="categories" />
         <Stack.Screen name="discounts" />

@@ -16,7 +16,7 @@ export default function MoreScreen() {
   const modules = useModules();
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader title={t('more.title')} />
       <ScrollView contentContainerStyle={styles.content}>
         {sortByLabel([...GROUP_ORDER], (g) => t(`more.group_${g}`), i18n.language).map((group) => {

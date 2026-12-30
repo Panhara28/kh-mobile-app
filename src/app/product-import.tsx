@@ -70,7 +70,7 @@ export default function ProductImportScreen() {
   const warnings = rowWarnings(rows);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader title={t('import.title')} />
       <ScrollView contentContainerStyle={styles.content}>
         <Card style={styles.card}>

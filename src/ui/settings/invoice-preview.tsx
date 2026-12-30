@@ -1,58 +1,95 @@
-import { useEffect, useRef, useState, type ComponentType, type Ref } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { Text } from '@/ui/text';
-import { WebView as RNWebView, type WebViewProps } from 'react-native-webview';
-
-/** react-native-webview 14's class typing defaults its extra-props parameter to `undefined`, which makes every prop `never`. */
-type WebViewHandle = { injectJavaScript: (script: string) => void };
-const WebView = RNWebView as unknown as ComponentType<WebViewProps & { ref?: Ref<WebViewHandle> }>;
+import { WebView } from 'react-native-webview';
+import type { Setting } from '@/lib/api';
 import { useOffline } from '@/lib/offline/provider';
+import { printPages, receiptPrinterIn } from '@/lib/print-invoice';
+import { invoicePreviewHtml, sampleInvoicePages } from '@/lib/receipt-templates/preview';
 import { useSession } from '@/lib/session';
+import { pickSetting } from '@/lib/settings';
+import { Button } from '@/ui/components';
+import { Text } from '@/ui/text';
 import { colors, font, radius, space } from '@/ui/theme';
 
 /**
- * The live preview of the Invoice Receipt setting: kh-pos' own receipt templates with the web's sample order, shown in a
- * WebView (kh-pos serves the page `/invoice/preview`). The app gives the page its login token and sends the setting's
- * text as it is edited. Needs the server (the templates live there).
+ * The live preview of the Invoice Receipt setting: the receipt templates the printer uses (lib/receipt-templates,
+ * copied from kh-pos web) with the web's sample order, drawn on the tablet as the text is edited. No server needed.
  */
 export function InvoicePreview({ value }: { value: string }) {
   const { t } = useTranslation();
-  const { api } = useSession();
-  const { state } = useOffline();
-  const ref = useRef<WebViewHandle>(null);
-  const [first] = useState(value);
-  const token = api.token ?? '';
-
-  // the edited text goes to the page a moment after typing stops
+  const { api, user } = useSession();
+  const { data } = useOffline();
+  const warehouseId = user?.currentWarehouseId ?? '';
+  const [settings, setSettings] = useState<Setting[]>([]);
   useEffect(() => {
-    const h = setTimeout(() => ref.current?.injectJavaScript(`window.__setInvoiceValue && window.__setInvoiceValue(${JSON.stringify(value)}); true;`), 250);
+    if (!warehouseId) return;
+    let live = true;
+    data.settings(warehouseId).then(
+      (r) => live && setSettings(r.data),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [data, warehouseId]);
+
+  // redrawn a moment after typing stops
+  const [shown, setShown] = useState(value);
+  useEffect(() => {
+    const h = setTimeout(() => setShown(value), 250);
     return () => clearTimeout(h);
   }, [value]);
 
-  if (!state.online || !api.baseUrl || api.onPhone) {
-    return <Text style={styles.note}>{t('sg.previewOffline')}</Text>;
+  const ctx = useMemo(() => {
+    const get = (option: string) => pickSetting(settings, option, warehouseId);
+    return {
+      settings: ['EXCHANGE_RATE', 'RTB'].map((option) => ({ option, value: get(option) })),
+      currencyCode: get('CURRENCY') === 'KHR' ? 'KHR' : 'USD',
+      userFullname: user?.fullname ?? null,
+      warehouseName: user?.warehouse?.name ?? null,
+    };
+  }, [settings, warehouseId, user]);
+  const html = useMemo(() => invoicePreviewHtml(shown, ctx), [shown, ctx]);
+
+  // Print test: the sample invoice, as edited, on the receipt printer (or the print dialog when there is none)
+  const [printing, setPrinting] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const printer = receiptPrinterIn(settings, warehouseId);
+  async function printTest() {
+    setPrinting(true);
+    setResult(null);
+    try {
+      const name = await printPages({ api, settings, warehouseId, user, currency: ctx.currencyCode }, sampleInvoicePages(value, ctx).slice(0, 1));
+      setResult(name ? { ok: true, text: t('receipt.printedOn', { printer: name }) } : null);
+    } catch (e) {
+      setResult({ ok: false, text: `${t('receipt.printFailed')}: ${e instanceof Error ? e.message : String(e)}` });
+    } finally {
+      setPrinting(false);
+    }
   }
-  const before = `window.__KHPOS_TOKEN__ = ${JSON.stringify(token)}; window.__INVOICE_VALUE__ = ${JSON.stringify(first)}; true;`;
+
   return (
-    <View style={styles.box}>
-      <WebView
-        ref={ref}
-        source={{ uri: `${api.baseUrl}/invoice/preview` }}
-        injectedJavaScriptBeforeContentLoaded={before}
-        originWhitelist={[api.baseUrl]}
-        javaScriptEnabled
-        nestedScrollEnabled
-        startInLoadingState
-        style={styles.web}
-        onError={() => undefined}
+    <View style={styles.stack}>
+      <View style={styles.box}>
+        <WebView source={{ html }} originWhitelist={['*']} nestedScrollEnabled style={styles.web} />
+      </View>
+      <Button
+        title={`🖨 ${printer ? t('sg.printTestOn', { printer: printer.name || printer.ip }) : t('sg.printTest')}`}
+        variant="outline"
+        loading={printing}
+        disabled={printing}
+        onPress={() => void printTest()}
       />
+      {result ? <Text style={[styles.note, !result.ok && styles.failed]}>{result.text}</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  stack: { gap: space.sm },
+  note: { fontSize: font.small, color: colors.mutedForeground },
+  failed: { color: colors.destructive },
   box: { height: 460, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', backgroundColor: '#f4f4f5' },
   web: { flex: 1, backgroundColor: '#f4f4f5' },
-  note: { fontSize: font.small, color: colors.mutedForeground, padding: space.sm },
 });

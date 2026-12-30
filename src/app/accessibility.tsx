@@ -88,7 +88,7 @@ export default function AccessibilityScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader title={t('acc.title')} right={mayCreate ? <Button title={`+ ${t('acc.addRole')}`} size="sm" onPress={() => setAdding({ name: '', permissions: {} })} /> : null} />
       {load.staleAt !== false ? <StaleBanner savedAt={load.staleAt} /> : null}
       {load.value === null ? (

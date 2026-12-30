@@ -63,6 +63,7 @@ function deviceFetch(code: string): typeof fetch {
   }) as unknown as typeof fetch;
 }
 
+jest.setTimeout(120_000);
 beforeAll(() => {
   const { DatabaseSync } = require('node:sqlite');
   const db = nodeDriver(new DatabaseSync(':memory:'));

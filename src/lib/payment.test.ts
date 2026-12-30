@@ -38,10 +38,14 @@ describe('switching a line between USD and KHR (USD branch)', () => {
   });
 });
 
-describe('KHR branch follows the web formulas', () => {
-  it('USD → KHR divides, KHR → USD multiplies', () => {
-    expect(setPaymentCurrency(line({ amount: '8000', amountUsd: '8000' }), 'KHR', khr)).toMatchObject({ currency: 'KHR', amount: '2' });
-    expect(setPaymentCurrency(line({ currency: 'KHR', amount: '2', amountUsd: '8000' }), 'USD', khr)).toMatchObject({ currency: 'USD', amount: '8000' });
+describe('riel store: a line holds the money of its own currency', () => {
+  it('converts dollars × rate = riel, and keeps the value in riel', () => {
+    // $2 switched to riel is ៛8,000 (rate 4000), worth ៛8,000 in the store
+    expect(setPaymentCurrency(line({ amount: '2', amountUsd: '8000' }), 'KHR', khr)).toMatchObject({ currency: 'KHR', amount: '8000', amountUsd: '8000' });
+    expect(setPaymentCurrency(line({ currency: 'KHR', amount: '8000', amountUsd: '8000' }), 'USD', khr)).toMatchObject({ currency: 'USD', amount: '2', amountUsd: '8000' });
+    // typed in riel: the same riel; typed in dollars: × rate
+    expect(setPaymentAmount(line({ currency: 'KHR' }), '40000', khr)).toMatchObject({ amount: '40000', amountUsd: '40000' });
+    expect(setPaymentAmount(line({ currency: 'USD' }), '10', khr)).toMatchObject({ amount: '10', amountUsd: '40000' });
   });
 });
 

@@ -90,6 +90,23 @@ export async function menuPriceOf(db: Db, variantId: string): Promise<string> {
   return String(row.price);
 }
 
+/**
+ * A staff order line, checked against the menu: the price is the menu's (the request's price is ignored, so nobody sells
+ * below it by calling the API), the quantity is more than 0, and the line's discount is between 0 and the line's total.
+ * Cinema seats keep their price (it comes from the showtime's pricing template, not the menu).
+ */
+export async function checkStaffLine<T extends { variantId: string; qty: number; price: string; discountAmount?: string; reservation?: unknown[] }>(db: Db, line: T): Promise<T> {
+  if (!Number.isFinite(line.qty) || line.qty <= 0 || line.qty > 100000) throw new HttpError(400, "Quantity must be more than 0");
+  if (line.reservation && line.reservation.length > 0) return line;
+  const price = await menuPriceOf(db, line.variantId);
+  if (price === "null" || price === "" || !Number.isFinite(Number(price))) throw new HttpError(400, "This item has no price yet");
+  const discount = Number(line.discountAmount ?? 0);
+  if (!Number.isFinite(discount) || discount < 0 || discount > Number(price) * line.qty + 1e-6) {
+    throw new HttpError(400, "The discount must be between 0 and the line's total");
+  }
+  return { ...line, price };
+}
+
 /** Price of a modifier option from the database; free-text notes from customers cost nothing. */
 export async function modifierPriceOf(db: Db, modifierItemId: string): Promise<number> {
   if (modifierItemId === "notes") return 0;

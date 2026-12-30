@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Image, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '@/ui/text';
@@ -44,6 +44,8 @@ import {
   type OrderDiscountRules,
   type ServerPrinter,
   type SettingType,
+  receiptPrinterOf,
+  withReceiptPrinter,
 } from '@/lib/settings-general';
 import { useOnlineOnly } from '@/lib/offline/use-online-only';
 import { useSession } from '@/lib/session';
@@ -397,6 +399,70 @@ function testPage(p: { name: string; ip: string; port: number }): string {
   return `<div style="font-family:sans-serif;font-size:22px;text-align:center;padding:12px 0"><b>BongIT POS</b><br>Test print OK<br>ការសាកល្បងបោះពុម្ព<br><br>${esc(p.name)}<br>${esc(p.ip)}:${p.port}<br>${new Date().toLocaleString()}</div>`;
 }
 
+interface PrintStatus {
+  canPrint: boolean;
+  waiting: number;
+  printersDown: { printer: string; attempts: number; error: string }[];
+  ticketsFailed: { id: number; attempts: number; error: string }[];
+  error: string | null;
+}
+
+/** Kitchen tickets waiting on this main device, and why (no printing in Expo Go, a printer not answering...). */
+function KitchenPrintStatus() {
+  const { t } = useTranslation();
+  const { api } = useSession();
+  const [s, setS] = useState<PrintStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const read = () =>
+      api.call<{ result?: PrintStatus }>('GET', '/api/local/print-status').then(
+        (r) => live && setS(r.result ?? null),
+        () => live && setS(null),
+      );
+    void read();
+    const h = setInterval(() => void read(), 5000);
+    return () => {
+      live = false;
+      clearInterval(h);
+    };
+  }, [api]);
+  if (!s) return null; // not the main device, or kh-pos on a server
+  async function printNow() {
+    setBusy(true);
+    try {
+      const r = await api.call<{ result?: PrintStatus }>('POST', '/api/local/print-status');
+      setS(r.result ?? null);
+    } catch (e) {
+      Alert.alert(t('sg.testFailed'), e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const problems = [
+    ...(s.canPrint ? [] : [t('sg.kq.noPrinting')]),
+    ...s.printersDown.map((p) => t('sg.kq.down', { printer: p.printer, error: p.error })),
+    ...s.ticketsFailed.map((f) => f.error),
+    ...(s.error ? [s.error] : []),
+  ];
+  return (
+    <Card>
+      <Text style={styles.cardTitle}>{t('sg.kq.title')}</Text>
+      <Text style={styles.hint}>{s.waiting > 0 ? t('sg.kq.waiting', { count: s.waiting }) : t('sg.kq.none')}</Text>
+      {[...new Set(problems)].map((p) => (
+        <Text key={p} style={[styles.hint, { color: colors.destructive }]}>
+          {p}
+        </Text>
+      ))}
+      {s.waiting > 0 && s.canPrint ? (
+        <View style={styles.buttons}>
+          <Button title={t('sg.kq.printNow')} size="sm" variant="outline" loading={busy} onPress={() => void printNow()} />
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
 export function PrintServerEditor({ value, onChange, disabled }: EditorProps) {
   const { t } = useTranslation();
   const { api } = useSession();
@@ -420,6 +486,7 @@ export function PrintServerEditor({ value, onChange, disabled }: EditorProps) {
 
   return (
     <View style={styles.stack}>
+      <KitchenPrintStatus />
       <Choice
         label={t('sg.groupBy')}
         options={[
@@ -430,6 +497,15 @@ export function PrintServerEditor({ value, onChange, disabled }: EditorProps) {
         onChange={(g) => emit(v.printers, g)}
         disabled={disabled}
       />
+      {v.printers.length > 1 ? (
+        <Choice
+          label={t('sg.receiptPrinter')}
+          options={v.printers.filter((p) => p.id).map((p) => ({ value: p.id!, label: p.name || p.ip }))}
+          value={receiptPrinterOf(v)?.id ?? ''}
+          onChange={(id) => onChange(serializePrintServer(withReceiptPrinter(v, id || null)))}
+          disabled={disabled}
+        />
+      ) : null}
       <Text style={styles.label}>{t('sg.printerCount', { count: v.printers.length })}</Text>
       {v.printers.map((p, i) => (
         <Card key={p.id ?? i}>

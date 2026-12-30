@@ -28,7 +28,7 @@ export default function BoardSaleScreen() {
   const money = (v: number) => formatMoney(v, currency);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader title={[brand, name].filter(Boolean).join(' · ')} />
       {load.value === null ? (
         load.loading ? <LoadingState /> : load.error ? <ErrorState error={load.error} onRetry={() => void load.reload()} /> : <EmptyState title="-" />

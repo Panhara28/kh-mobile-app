@@ -4,17 +4,18 @@ const cat: CategoryItem = { id: 'c1', title: 'Food', description: 'Hot', imageUr
 
 describe('the category form', () => {
   it('starts empty and needs a title', () => {
-    expect(emptyCategoryForm()).toEqual({ title: '', description: '', imageUrl: '', printerId: '', sortOrder: 0, excludeFeeDelivery: false, markExtraFee: 0 });
+    expect(emptyCategoryForm()).toEqual({ title: '', parentId: '', description: '', imageUrl: '', printerId: '', sortOrder: 0, excludeFeeDelivery: false, markExtraFee: 0 });
     expect(categoryProblem(emptyCategoryForm())).toBe('title');
     expect(categoryProblem({ ...emptyCategoryForm(), title: ' x ' })).toBeNull();
   });
   it('is filled from a category, including the picture and printer', () => {
-    expect(categoryFormOf(cat)).toEqual({ title: 'Food', description: 'Hot', imageUrl: '/f.png', printerId: 'p1', sortOrder: 3, excludeFeeDelivery: true, markExtraFee: 0.5 });
+    expect(categoryFormOf(cat)).toEqual({ title: 'Food', parentId: 'root', description: 'Hot', imageUrl: '/f.png', printerId: 'p1', sortOrder: 3, excludeFeeDelivery: true, markExtraFee: 0.5 });
     expect(categoryFormOf({ id: 'x', title: 'T', printer: { id: 'pp' } }).printerId).toBe('pp');
   });
-  it('sends the whole category, keeping the parent it had, and no id for a new one', () => {
+  it('sends the whole category with the parent chosen in the form, and no id for a new one', () => {
     const f = { ...categoryFormOf(cat), title: ' Food & Drink ', printerId: '' };
     expect(saveBody(f, cat)).toEqual({ id: 'c1', title: 'Food & Drink', description: 'Hot', imageUrl: '/f.png', parentId: 'root', printerId: null, sortOrder: 3, excludeFeeDelivery: true, markExtraFee: 0.5 });
+    expect(saveBody({ ...f, parentId: '' }, cat).parentId).toBeNull(); // moved to the top level
     const created = saveBody({ ...emptyCategoryForm(), title: 'New' });
     expect('id' in created).toBe(false);
     expect(created).toMatchObject({ imageUrl: null, parentId: null, printerId: null, sortOrder: 0, markExtraFee: 0 });

@@ -1,5 +1,6 @@
 // @ts-nocheck
 // GENERATED from kh-pos-v2 by scripts/sync-core.mjs. Do not edit: change kh-pos-v2, then sync.
+import { HttpError } from "../lib/server-functions/customer-scope";
 import { TransferInput } from "../api/inventory/transfer/route";
 import {
   table_backlog_orders,
@@ -320,98 +321,55 @@ export class SlotMovementService {
     });
   }
 
+  /**
+   * Moves stock of a variant from one slot to another, lot by lot (oldest expiry first), keeping each lot (its cost and
+   * expiry) at the destination. Refused when the quantity isn't more than 0, the slots are the same or of different
+   * branches, or the slot doesn't hold that much: a move is never half done or silently skipped.
+   */
   async transfer(input: TransferInput & { createdBy: string }) {
     return await this.tx.tx(async (tx) => {
       const now = Formatter.getNowDateTime();
+      const qty = Number(input.qty);
+      if (!Number.isFinite(qty) || qty <= 0) throw new HttpError(400, "The quantity to move must be more than 0");
+      if (input.currentSlotId === input.destinationSlotId) throw new HttpError(400, "Choose another slot to move to");
+      const [from, to] = await Promise.all([
+        tx.row("warehouse_slot", { id: input.currentSlotId }),
+        tx.row("warehouse_slot", { id: input.destinationSlotId }),
+      ]);
+      if (!from || !to) throw new HttpError(400, "Slot not found");
+      if (from.warehouse_id !== to.warehouse_id) throw new HttpError(400, "Both slots must be in the same branch");
 
-      const existingCurrent: table_inventory = await tx
+      const lots: table_inventory[] = await tx
         .table<table_inventory>("inventory")
-        .where({
-          variant_id: input.variantId,
-          slot_id: input.currentSlotId,
-        })
+        .where({ variant_id: input.variantId, slot_id: input.currentSlotId })
         .where("qty", ">", 0)
-        .first()
-        .forUpdate()
-        .noWait();
+        .orderBy("expired_at", "asc");
+      const available = lots.reduce((a, l) => a + Number(l.qty), 0);
+      if (available + 1e-9 < qty) throw new HttpError(400, `Only ${available} in this slot`);
 
-      const existingDestination: table_inventory = await tx
-        .table<table_inventory>("inventory")
-        .where({
-          variant_id: input.variantId,
-          slot_id: input.destinationSlotId,
-        })
-        .first()
-        .forUpdate()
-        .noWait();
-
-      if (existingCurrent && existingCurrent.qty >= input.qty) {
-        let lot;
-        await tx
+      let left = qty;
+      const transactions: table_inventory_transactions[] = [];
+      for (const lot of lots) {
+        if (left <= 1e-9) break;
+        const take = Math.min(Number(lot.qty), left);
+        left -= take;
+        await tx.table<table_inventory>("inventory").where("id", lot.id).decrement("qty", take);
+        const dest: table_inventory | undefined = await tx
           .table<table_inventory>("inventory")
-          .where("id", existingCurrent.id)
-          .decrement("qty", input.qty);
-
-        if (existingDestination) {
-          await tx
-            .table<table_inventory>("inventory")
-            .where("id", existingDestination.id)
-            .increment("qty", input.qty);
-        } else {
-          const variant: table_product_variant = await tx.row<table_product_variant>("product_variant", { id: input.variantId });
-          lot = await this.createProductLot(
-            {
-              variantId: input.variantId,
-              costPerUnit: Number(variant.purchased_cost),
-            },
-            tx,
-          );
-
-          await tx.insert("inventory", {
-            id: generateId(),
-            lot_id: lot.id,
-            variant_id: input.variantId,
-            slot_id: input.destinationSlotId,
-            qty: input.qty,
-            expired_at: lot.expiration_date || now,
-          });
-        }
-
-        // add to inventory transaction
-        const transaction: table_inventory_transactions[] = [
-          {
-            id: generateId(),
-            transaction_type: "TRANSFER_OUT",
-            variant_id: input.variantId,
-            slot_id: input.currentSlotId,
-            qty: -input.qty,
-            created_by: input.createdBy,
-            created_at: now,
-            updated_at: now,
-            lot_id: existingCurrent.lot_id,
-          },
-          {
-            id: generateId(),
-            transaction_type: "TRANSFER_IN",
-            variant_id: input.variantId,
-            slot_id: input.destinationSlotId,
-            qty: input.qty,
-            created_by: input.createdBy,
-            created_at: now,
-            updated_at: now,
-            lot_id: existingDestination
-              ? existingDestination.lot_id
-              : lot?.id || "",
-          },
-        ];
-
-        await tx.insert("inventory_transactions", transaction);
-
-        if (input.orderId) {
-          await tx.update("customer_order", { order_id: input.orderId }, { transfer_by: input.createdBy, transfer_at: now });
-        }
+          .where({ variant_id: input.variantId, slot_id: input.destinationSlotId, lot_id: lot.lot_id })
+          .first();
+        if (dest) await tx.table<table_inventory>("inventory").where("id", dest.id).increment("qty", take);
+        else await tx.insert("inventory", { id: generateId(), lot_id: lot.lot_id, variant_id: input.variantId, slot_id: input.destinationSlotId, qty: take, expired_at: lot.expired_at || now });
+        transactions.push(
+          { id: generateId(), transaction_type: "TRANSFER_OUT", variant_id: input.variantId, slot_id: input.currentSlotId, qty: -take, created_by: input.createdBy, created_at: now, updated_at: now, lot_id: lot.lot_id },
+          { id: generateId(), transaction_type: "TRANSFER_IN", variant_id: input.variantId, slot_id: input.destinationSlotId, qty: take, created_by: input.createdBy, created_at: now, updated_at: now, lot_id: lot.lot_id },
+        );
       }
+      await tx.insert("inventory_transactions", transactions);
 
+      if (input.orderId) {
+        await tx.update("customer_order", { order_id: input.orderId }, { transfer_by: input.createdBy, transfer_at: now });
+      }
       return true;
     });
   }

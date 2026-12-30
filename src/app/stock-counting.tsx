@@ -125,7 +125,7 @@ export default function StockCountingScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader title={t('more.stockCounting')} />
       {staleAt !== false ? <StaleBanner savedAt={staleAt} /> : null}
       {waiting > 0 ? <Text style={styles.waiting}>{t('offline.waitingNote', { count: waiting })}</Text> : null}

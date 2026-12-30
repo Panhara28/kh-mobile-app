@@ -100,11 +100,12 @@ function paperFor(printer: NetworkPrinter, hint: PrinterHint): { cssWidth: numbe
 }
 
 /** Renders every document and sends them to the printer in one connection (each document is cut). */
-export async function printDocuments(
+/** The printer's bytes for the documents (drawn at the printer's paper width), without sending them. */
+export async function renderDocuments(
   printer: NetworkPrinter,
   documents: PrintDocument[],
   hint: PrinterHint = {},
-): Promise<void> {
+): Promise<Buffer> {
   if (!documents.length) throw new Error("Nothing to print");
   const paper = paperFor(printer, hint);
   const jobs: Buffer[] = [];
@@ -113,5 +114,13 @@ export async function printDocuments(
     const bitmap = await renderHtmlToBitmap(html, paper);
     jobs.push(escposRaster(bitmap));
   }
-  await sendToNetworkPrinter(printer.ip, printer.port, Buffer.concat(jobs));
+  return Buffer.concat(jobs);
+}
+
+export async function printDocuments(
+  printer: NetworkPrinter,
+  documents: PrintDocument[],
+  hint: PrinterHint = {},
+): Promise<void> {
+  await sendToNetworkPrinter(printer.ip, printer.port, await renderDocuments(printer, documents, hint));
 }

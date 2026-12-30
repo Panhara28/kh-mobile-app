@@ -51,6 +51,15 @@ export const RULES: Rule[] = [
   { prefix: "/api/warehouse-v2", resources: ["warehouse"] },
   { prefix: "/api/warehouse/slot", resources: ["slot"] },
   { prefix: "/api/setup", resources: ["setting"] },
+  // settings, kitchen printers and cleaning out data: only who may change settings (cleaning deletes data)
+  { prefix: "/api/setting/clean", resources: ["setting"], action: "delete" },
+  { prefix: "/api/setting", resources: ["setting"] },
+  { prefix: "/api/printer", resources: ["setting"] },
+  { prefix: "/api/warehouse", resources: ["warehouse"] },
+  { prefix: "/api/accounting", resources: ["accounting"], reads: true },
+  // imports from Excel: users (with their roles) and products
+  { prefix: "/api/upload-excel/user", resources: ["users"], action: "create" },
+  { prefix: "/api/upload-excel", resources: ["product"], action: "create" },
   { prefix: "/api/warehouse/setting", resources: ["setting"] },
 
   // stock
@@ -75,6 +84,27 @@ export const RULES: Rule[] = [
   { prefix: "/api/shift", resources: ["shift"] },
   { prefix: "/api/product-v2/group", resources: ["product-group", "product"] },
   { prefix: "/api/product-v2", resources: ["product"] },
+  { prefix: "/api/product", resources: ["product"] },
+  { prefix: "/api/unit-conversion", resources: ["product", "transfer"] },
+  { prefix: "/api/back-log-order", resources: ["backlog", "order"] },
+  // returns and reopening a paid order change money already taken: the cashier's order permission, not a waiter's
+  { prefix: "/api/pos/return", resources: ["return", "order"] },
+  { prefix: "/api/pos/order/:id/undo-from-complete-to-draft", resources: ["order"], action: "update" },
+  // taking the payment is the cashier's (the Orders permission), not a waiter's: a waiter prints the bill
+  // (POST /api/pos/order/:id/print, open to the POS) and the cashier checks the order out
+  { prefix: "/api/pos/order/:id/checkout", resources: ["order"], action: "create" },
+  // reports: each one with the permission of its screen
+  { prefix: "/api/report/sale/receipt", resources: ["sale-item-report", "sale-report", "dashboard"], reads: true },
+  { prefix: "/api/report/sale-by-category", resources: ["sale-breakdown", "sale-report", "board-member-dashboard", "board-member-sale-report"], reads: true },
+  { prefix: "/api/report/sale", resources: ["sale-report", "dashboard"], reads: true },
+  { prefix: "/api/report/metrics", resources: ["dashboard"], reads: true },
+  { prefix: "/api/report/hot-hour", resources: ["dashboard"], reads: true },
+  { prefix: "/api/report/end-of-day", resources: ["end-of-day"], reads: true },
+  { prefix: "/api/report/order/void", resources: ["void-order"], reads: true },
+  { prefix: "/api/report/order/guest", resources: ["guest-number"], reads: true },
+  { prefix: "/api/report/stock", resources: ["stock-report"], reads: true },
+  { prefix: "/api/report/warehouse/sale", resources: ["board-member-dashboard", "board-member-sale-report"], reads: true },
+  { prefix: "/api/reports/expiry", resources: ["expiry"], reads: true },
   { prefix: "/api/table", resources: ["table", "restaurant"] },
   { prefix: "/api/table-change", resources: ["restaurant"], action: "update" },
   { prefix: "/api/transfer-table", resources: ["restaurant"], action: "update" },
@@ -98,8 +128,13 @@ const METHOD_ACTION: Record<string, PermAction> = {
   DELETE: "delete",
 };
 
-const under = (path: string, prefix: string) =>
-  path === prefix || path.startsWith(prefix + "/");
+const under = (path: string, prefix: string) => {
+  if (!prefix.includes(":")) return path === prefix || path.startsWith(prefix + "/");
+  // a prefix with :param segments, e.g. /api/pos/order/:id/undo-...: each one matches any single segment
+  const want = prefix.split("/");
+  const have = path.split("/");
+  return have.length >= want.length && want.every((w, i) => w.startsWith(":") ? !!have[i] : w === have[i]);
+};
 
 /** What the role must be allowed to do for this request, or null when the route is not checked. */
 export function requiredPermission(

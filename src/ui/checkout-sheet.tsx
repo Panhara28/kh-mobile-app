@@ -45,7 +45,7 @@ export function CheckoutSheet({
   const insets = useSafeAreaInsets();
   const ctx: PaymentContext = { branchCurrency: currency, exchangeRate };
   // A single method needs no choosing; the web starts with none selected.
-  const [payments, setPayments] = useState<PaymentDraft[]>(() => [{ ...newPayment(), paymentMethod: methods.length === 1 ? methods[0]!.method_id : '' }]);
+  const [payments, setPayments] = useState<PaymentDraft[]>(() => [{ ...newPayment(currency === 'KHR' ? 'KHR' : 'USD'), paymentMethod: methods.length === 1 ? methods[0]!.method_id : '' }]);
 
   const { received, remaining, change } = paymentTotals(payments, total);
   const other = otherCurrencyValue(total, currency, exchangeRate);
@@ -123,7 +123,7 @@ export function CheckoutSheet({
                   selectTextOnFocus
                   autoFocus={i === 0}
                 />
-                {p.currency === 'KHR' ? <Text style={styles.muted}>≈ {formatMoney(Number(p.amountUsd) || 0, currency)}</Text> : null}
+                {p.currency !== currency ? <Text style={styles.muted}>≈ {formatMoney(Number(p.amountUsd) || 0, currency)}</Text> : null}
                 <View style={styles.rowButtons}>
                   <Button title={t('checkout.exact')} variant="outline" size="sm" onPress={() => exact(i)} />
                   {payments.length > 1 ? <Button title={t('checkout.removePayment')} variant="ghost" size="sm" onPress={() => setPayments((prev) => prev.filter((_, k) => k !== i))} /> : null}
@@ -131,7 +131,7 @@ export function CheckoutSheet({
               </Card>
             ))}
 
-            <Button title={`+ ${t('checkout.addPayment')}`} variant="outline" onPress={() => setPayments((prev) => [...prev, newPayment()])} />
+            <Button title={`+ ${t('checkout.addPayment')}`} variant="outline" onPress={() => setPayments((prev) => [...prev, newPayment(currency === 'KHR' ? 'KHR' : 'USD')])} />
           </ScrollView>
         </KeyboardView>
 

@@ -95,7 +95,7 @@ export default function ReplenishmentsScreen() {
   const mayAdd = isMain && can(user, 'replenishment', 'create');
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader scrollY={scrollY} title={t('more.replenishment')} right={isMain ? <View style={styles.headRight}><Button title={t('rep.suggestions')} variant="outline" size="sm" onPress={() => router.push('/replenishment/suggest')} />{mayAdd ? <Button title={`+ ${t('rep.addNew')}`} size="sm" onPress={() => router.push({ pathname: '/replenishment/[id]', params: { id: 'new' } })} /> : null}</View> : undefined} />
       <View style={styles.filters}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>

@@ -1,5 +1,6 @@
 // @ts-nocheck
 // GENERATED from kh-pos-v2 by scripts/sync-core.mjs. Do not edit: change kh-pos-v2, then sync.
+import { HttpError } from "../../lib/server-functions/customer-scope";
 import { table_restaurant_tables } from "../../generated/tables";
 import withAuthApi from "../../lib/server-functions/with-auth-api";
 import { NextResponse } from "../../next-compat/server";
@@ -22,6 +23,12 @@ export type RestaurantUpdateTable = z.infer<typeof restaurantTableSchema>;
 export const updateTable = withAuthApi<RestaurantUpdateTable>(
   async ({ db, body }) => {
     const input = restaurantTableSchema.parse(body);
+    // another table of the same branch with that name: refused
+    const same = await db.first(
+      "SELECT 1 AS ok FROM restaurant_tables t JOIN restaurant_tables me ON me.id = ? WHERE t.warehouse_id = me.warehouse_id AND t.id <> me.id AND t.deleted_at IS NULL AND lower(trim(t.table_name)) = lower(trim(?)) LIMIT 1",
+      [input.id, input.tableNumber],
+    );
+    if (same) throw new HttpError(409, `There is already a table named ${input.tableNumber}`);
 
     const data = {
       table_name: input.tableNumber,

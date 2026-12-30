@@ -93,7 +93,7 @@ export default function ShiftScreen() {
   const discrepancy = hasDiscrepancy({ usd: num(countUsd), khr: num(countKhr) }, expected);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader title={t('shift.title')} />
 
       {!loaded ? (

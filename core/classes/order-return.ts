@@ -1,5 +1,6 @@
 // @ts-nocheck
 // GENERATED from kh-pos-v2 by scripts/sync-core.mjs. Do not edit: change kh-pos-v2, then sync.
+import { HttpError } from "../lib/server-functions/customer-scope";
 import {
   table_customer_order_detail,
   table_inventory_transactions,
@@ -55,9 +56,15 @@ export class OrderReturnService {
         const existingReturns: table_order_return[] =
           await trx.rows<table_order_return>("order_return", { AND: [{ order_id: item.orderId }, { order_item_id: item.orderItemId }] });
 
-        const orderItem = await trx.row<table_customer_order_detail>("customer_order_detail", { order_detail_id: item.orderItemId });
+        // the item of that order, a paid order, in this branch (the owner works in every branch)
+        const orderItem = await trx.row<table_customer_order_detail>("customer_order_detail", { AND: [{ order_detail_id: item.orderItemId }, { order_id: item.orderId }] });
         if (!orderItem) {
-          throw new Error(`Order item  not found`);
+          throw new HttpError(400, "This item is not in that order");
+        }
+        const order = await trx.row("customer_order", { order_id: item.orderId });
+        if (!order || order.order_status !== "COMPLETED") throw new HttpError(400, "Only a paid order can be returned");
+        if (this.user.role?.role !== "OWNER" && order.warehouse_id && order.warehouse_id !== this.user.currentWarehouseId) {
+          throw new HttpError(403, "This order is in another branch");
         }
 
         const returnedQty = existingReturns.reduce(
@@ -68,6 +75,15 @@ export class OrderReturnService {
           throw new Error(
             `Cannot return more than the ordered quantity. Ordered: ${orderItem.qty}, Already returned: ${returnedQty}, Attempted to return: ${item.quantity}`
           );
+        }
+
+        // the refund is at most what those portions were charged (the line's total per portion), all returns together
+        // at most the line's total
+        const lineTotal = Number(orderItem.total_amount || 0);
+        const perPortion = (orderItem.qty || 0) > 0 ? lineTotal / Number(orderItem.qty) : 0;
+        const refunded = existingReturns.reduce((sum, r) => sum + Number(r.refund_amount || 0), 0);
+        if (!Number.isFinite(item.refundAmount) || item.refundAmount < 0 || item.refundAmount > perPortion * item.quantity + 0.005 || refunded + item.refundAmount > lineTotal + 0.005) {
+          throw new HttpError(400, "The refund is more than these portions were charged");
         }
 
         // Create new order return entry

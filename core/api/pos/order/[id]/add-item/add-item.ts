@@ -3,6 +3,7 @@
 import {
   assertCustomerOwnsOrder,
   isCustomerRequest,
+  checkStaffLine,
   menuPriceOf,
 } from "../../../../../lib/server-functions/customer-scope";
 import withAuthApi from "../../../../../lib/server-functions/with-auth-api";
@@ -42,6 +43,8 @@ export const addOrderItem = withAuthApi<{ id: string }>(
       input.discountAmount = "0";
       input.discount = undefined;
       input.reservation = undefined;
+    } else {
+      Object.assign(input, await checkStaffLine(db, input));
     }
 
     const order = new OrderService(db);

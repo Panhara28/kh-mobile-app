@@ -168,7 +168,7 @@ export default function ProductGroupsScreen() {
   const set = (patch: Partial<NonNullable<typeof editing>>) => setEditing((cur) => (cur ? { ...cur, ...patch } : cur));
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader scrollY={scrollY} title={t('more.productGroups')} right={mayAdd ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => open(null)} /> : undefined} />
       <View style={styles.filters}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>

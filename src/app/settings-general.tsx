@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -79,7 +79,9 @@ export default function SettingsGeneral() {
   const { t } = useTranslation();
   const { user } = useSession();
   const { rows, stale, error, reload } = useSettingRows();
-  const [selected, setSelected] = useState<string | null>(null);
+  // ?open=print-server opens that section at once (the receipt screen links to the receipt printer)
+  const { open } = useLocalSearchParams<{ open?: string }>();
+  const [selected, setSelected] = useState<string | null>(open ?? null);
   const isMain = (user?.warehouse as { isMain?: boolean } | null | undefined)?.isMain !== false;
   const isDev = !!(user as { isDev?: boolean } | null)?.isDev;
 

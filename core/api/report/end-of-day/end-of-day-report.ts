@@ -70,9 +70,11 @@ export const endOfDayReport = withAuthApi<
     )
     .orderBy("customer_order_detail.created_at", "asc");
 
-  const result = await select;
+  const rows = await select;
+  // a dish in two categories comes once per category: each line counts once in the totals (categories keep theirs)
+  const result = [...new Map(rows.map((r) => [r.order_detail_id, r])).values()];
 
-  const payments = await db.rows("order_payment", { order_id: { in: [...result.map((r) => r.order_id)] } });
+  const payments = await db.rows("order_payment", { order_id: { in: [...result.map((r) => r.order_id)] }, deleted_at: null });
 
   const paymentMethods = await db.rows("payment_method", {});
 
@@ -156,7 +158,7 @@ export const endOfDayReport = withAuthApi<
     customerSummary[cust].amount += parseFloat(o.total_amount);
   });
 
-  result.forEach((o) => {
+  rows.forEach((o) => {
     // category summary
     const cat = o.title?.trim() || "Unknown";
     if (!categorySummary[cat]) categorySummary[cat] = { qty: 0, amount: 0 };

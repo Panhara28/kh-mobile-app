@@ -152,7 +152,7 @@ export default function SupplierPricesScreen() {
   const set = (patch: Partial<PriceFormData>) => setEditing((e) => (e ? { ...e, form: { ...e.form, ...patch } } : e));
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader scrollY={scrollY} title={t('more.supplierPrices')} right={mayAdd ? <Button title={`+ ${t('sprice.add')}`} size="sm" onPress={() => { setProblem(null); setEditing({ id: null, form: emptyPriceForm() }); }} /> : undefined} />
       <View style={styles.filters}>
         <Input value={typed} onChangeText={setTyped} placeholder={t('sprice.search')} autoCorrect={false} accessibilityLabel={t('sprice.search')} />

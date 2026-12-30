@@ -86,7 +86,7 @@ export default function BacklogScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader scrollY={scrollY} title={t('more.backlog')} />
       {staleAt !== false ? <StaleBanner savedAt={staleAt} /> : null}
       {loading ? (

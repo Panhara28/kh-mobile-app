@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
@@ -125,7 +125,17 @@ export default function OrdersScreen() {
         if (id === request.current) setError(e);
       }
     },
-    [data, api, filter],
+    [data, filter],
+  );
+
+  // Coming back to the list (after deleting, paying or undoing an order on its screen) loads it again.
+  const [shown, setShown] = useState(0);
+  const seen = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (seen.current) setShown((n) => n + 1);
+      seen.current = true;
+    }, []),
   );
 
   // The summary cards cover the whole period (not the filters), like the web.
@@ -139,7 +149,7 @@ export default function OrdersScreen() {
     return () => {
       cancelled = true;
     };
-  }, [data, api, range, state.online, state.syncVersion]);
+  }, [data, api, range, state.online, state.syncVersion, shown]);
 
   const { online, syncVersion } = state;
   useEffect(() => {
@@ -152,7 +162,7 @@ export default function OrdersScreen() {
     return () => {
       cancelled = true;
     };
-  }, [load, online, syncVersion]);
+  }, [load, online, syncVersion, shown]);
 
   async function refresh() {
     setRefreshing(true);
@@ -226,7 +236,7 @@ export default function OrdersScreen() {
   const placeholder = searchType === 'invoice' ? t('orders.searchInvoice') : searchType === 'phone' ? t('orders.searchPhone') : t('orders.searchTicket');
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader scrollY={scrollY} title={t('orders.title')} right={mayOpenTables ? <Button title={`+ ${t('orders.newOrder')}`} size="sm" onPress={() => router.push('/tables')} /> : undefined} />
       <DateRangeBar key={rangeKey} initial="today" onChange={(r) => setRange(r)} />
       <View style={styles.filters}>

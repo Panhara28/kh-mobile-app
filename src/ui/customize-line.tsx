@@ -72,13 +72,15 @@ export function CustomizeLine({
   const [notePrice, setNotePrice] = useState('0');
   const [discountType, setDiscountType] = useState<'AMOUNT' | 'PERCENTAGE'>('AMOUNT');
   const [discountValue, setDiscountValue] = useState('0');
-  const [promotions, setPromotions] = useState<PromotionOption[]>([]);
+  // the promotions of the product they were loaded for (another product's are never shown)
+  const [loaded, setLoaded] = useState<{ productId: string; list: PromotionOption[] } | null>(null);
 
   // Fresh form values whenever another line is opened (not on every background refresh,
   // so typing isn't overwritten).
   const lineId = line?.orderDetailId;
-  useEffect(() => {
-    if (!line) return;
+  const [formFor, setFormFor] = useState<string | undefined>(undefined);
+  if (line && formFor !== lineId) {
+    setFormFor(lineId);
     const n = lineNote(line);
     setNote(n.notes);
     setNotePrice(String(n.price));
@@ -87,15 +89,21 @@ export function CustomizeLine({
     setDiscountValue(String(d?.value ?? 0));
     setEditing(null);
     setServing(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lineId]);
+  }
 
   const productId = product?.productId;
   useEffect(() => {
-    setPromotions([]);
     if (!productId) return;
-    loadPromotions(productId).then(setPromotions, () => setPromotions([]));
+    let live = true;
+    loadPromotions(productId).then(
+      (list) => live && setLoaded({ productId, list }),
+      () => live && setLoaded({ productId, list: [] }),
+    );
+    return () => {
+      live = false;
+    };
   }, [loadPromotions, productId]);
+  const promotions = loaded && loaded.productId === productId ? loaded.list : [];
 
   if (!line || !orderId) return null;
   const { name, variant } = splitTitle(line.title);

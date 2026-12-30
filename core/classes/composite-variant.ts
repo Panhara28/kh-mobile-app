@@ -1,5 +1,6 @@
 // @ts-nocheck
 // GENERATED from kh-pos-v2 by scripts/sync-core.mjs. Do not edit: change kh-pos-v2, then sync.
+import { HttpError } from "../lib/server-functions/customer-scope";
 import { LoaderFactory } from "../dataloader/loader-factory";
 import {
   table_product_variant,
@@ -135,6 +136,14 @@ export class CompositeVariant {
 
   async composeVariant(data: ComposeVariantProps): Promise<boolean> {
     return await this.trx.tx(async (trx) => {
+      // what is made is more than 0, and each part is taken in amounts more than 0 (a negative "take" would add stock)
+      if (!(Number(data.composedVariant.qty) > 0)) throw new HttpError(400, "The quantity to produce must be more than 0");
+      for (const c of data.componentVariants) {
+        for (const slot of c.stockSlots) {
+          if (!Number.isFinite(slot.qty) || slot.qty < 0) throw new HttpError(400, "A part can't be taken in a negative amount");
+        }
+        c.stockSlots = c.stockSlots.filter((slot) => slot.qty > 0);
+      }
       const { componentStocks } =
         await this.getCompositeVariantAndComponentStocks(
           trx,
@@ -178,7 +187,7 @@ export class CompositeVariant {
             curr.stockSlots.reduce((slotAcc, slot) => slotAcc + slot.qty, 0),
           0,
         );
-        if (givenStock !== component.requiredStock) {
+        if (Math.abs(givenStock - Number(component.requiredStock)) > 1e-6) {
           throw new Error(
             `Component variant ${getVariantProperName(
               component as ProductVariantType,

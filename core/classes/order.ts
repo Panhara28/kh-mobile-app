@@ -190,8 +190,9 @@ export class OrderService {
   }> {
     const order = await this.tx.row("customer_order", { AND: [{ order_id: orderId }, { warehouse_id: user.currentWarehouseId }] });
 
+    // an answer, not a failure: the app asks before opening a sale whether it is there already (a retried sale)
     if (!order) {
-      throw new Error("Order not found");
+      throw new HttpError(404, "Order not found");
     }
 
     const userLoader = LoaderFactory.userLoader(this.tx);

@@ -62,6 +62,8 @@ export interface Setting {
 export interface Category {
   id: string;
   title: string;
+  /** The parent category (lib/category-tree.ts), or null for a parent. */
+  parentId?: string | null;
   forSaleCount?: number;
 }
 
@@ -329,7 +331,7 @@ export interface KitchenMove {
 export interface MenuQuery {
   warehouse: string;
   search?: string;
-  /** Category id, or empty for all. */
+  /** Category ids, comma-separated (a parent and its sub-categories), or empty for all. */
   categoryId?: string;
   limit: number;
   offset: number;

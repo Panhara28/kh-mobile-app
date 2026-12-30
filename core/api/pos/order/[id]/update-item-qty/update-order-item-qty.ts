@@ -45,6 +45,9 @@ export const updateOrderItemQty = withAuthApi<
   }
 
   const qty = Number(input?.qty);
+  if (!Number.isFinite(qty) || qty < 0 || qty > 100000) {
+    return NextResponse.json({ success: false, message: "Quantity must be 0 or more" }, { status: 400 });
+  }
   const itemId = input?.item_id ?? "";
   const reservation = input?.reservation || [];
 

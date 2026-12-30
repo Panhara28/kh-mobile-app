@@ -136,7 +136,7 @@ export default function TableLayoutScreen() {
   const changed = hasChanges(current, original);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader title={t('more.tableLayout')} />
       {tables === null ? (
         error ? <ErrorState error={error} onRetry={() => void load()} /> : <LoadingState />

@@ -93,7 +93,7 @@ export default function PurchaseOrdersScreen() {
   const open = (p: PoRow, extra: Record<string, string> = {}) => router.push({ pathname: '/purchase-order/[id]', params: { id: p.id, ...extra } });
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader scrollY={scrollY} title={t('more.purchaseOrders')} right={can(user, 'purchase-order', 'create') ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => router.push({ pathname: '/purchase-order/[id]', params: { id: 'new' } })} /> : undefined} />
       <View style={styles.filters}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>

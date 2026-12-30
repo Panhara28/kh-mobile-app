@@ -7,6 +7,7 @@ import {
   ForbiddenError,
   HttpError,
   isCustomerRequest,
+  checkStaffLine,
   menuPriceOf,
   requireCustomerTable,
 } from "../../../lib/server-functions/customer-scope";
@@ -64,7 +65,7 @@ export const POST = withAuthApi<unknown, unknown>(
       // branch, customer, POS slot, invoice number and prices; the request's values are ignored.
       const options = isCustomerRequest(userAuth)
         ? await customerOrderInput(trx, userAuth, input, createdBy)
-        : input;
+        : await staffOrderInput(trx, userAuth, input);
 
       const { order, variantDiscountApplied, promotionApplied } =
         await orderService.create({
@@ -137,4 +138,20 @@ async function customerOrderInput(
     items,
     customer: input.customer,
   };
+}
+
+/**
+ * A staff order: in the staff member's own branch (the owner may work in any), on a POS slot of that branch, and every
+ * line at its menu price with a quantity over 0 (see checkStaffLine).
+ */
+async function staffOrderInput(trx: Db, userAuth: UserAuth, input: z.infer<typeof inputSchema>): Promise<z.infer<typeof inputSchema>> {
+  const admin = userAuth.admin!;
+  if (admin.role?.role !== "OWNER" && input.warehouseId !== admin.currentWarehouseId) {
+    throw new ForbiddenError("You can only order in your own branch");
+  }
+  const slot = await trx.row("warehouse_slot", { AND: [{ id: input.slotId }, { warehouse_id: input.warehouseId }] });
+  if (!slot) throw new HttpError(400, "This slot is not in this branch");
+  const items = [];
+  for (const item of input.items) items.push(await checkStaffLine(trx, item as typeof item & { discountAmount?: string }));
+  return { ...input, items };
 }

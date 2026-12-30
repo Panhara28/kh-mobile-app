@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { KeyboardView } from '@/ui/keyboard-view';
@@ -38,11 +38,13 @@ export function ProductSheet({
   const [note, setNote] = useState('');
 
   // Fresh choices for every product opened.
-  useEffect(() => {
+  const [choicesFor, setChoicesFor] = useState(product?.variantId);
+  if (choicesFor !== product?.variantId) {
+    setChoicesFor(product?.variantId);
     setQty(1);
     setSelected(new Set());
     setNote('');
-  }, [product?.variantId]);
+  }
 
   if (!product) return null;
   const { name, variant } = splitTitle(product.productTitle);

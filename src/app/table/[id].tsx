@@ -2,15 +2,15 @@ import * as Crypto from 'expo-crypto';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { ShoppingCart } from 'lucide-react-native';
 import { Text } from '@/ui/text';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CheckoutPayment, MenuProduct, OrderLine, PaymentMethod, PosInfo, RestaurantTable } from '@/lib/api';
 import { applyOutbox } from '@/lib/offline/overlay';
 import { useRecordWriter } from '@/lib/offline/use-record';
 import { useOffline } from '@/lib/offline/provider';
-import type { CommandKind, CommandPayload, NewCommand } from '@/lib/offline/types';
+import type { CommandKind, CommandPayload, NewCommand, OutboxCommand } from '@/lib/offline/types';
 import { activeLines, addToTable, canCheckout, kitchenMoves, modifierNames, modifierPrice, orderCounts, pendingQty, serveMoves, statusQty } from '@/lib/order';
 import { orderTotal } from '@/lib/payment';
 import { methodNames, receiptFromCheckout, receiptFromDetail, type Receipt } from '@/lib/receipt';
@@ -24,6 +24,7 @@ import { useBranch } from '@/lib/use-branch';
 import { Badge, Button } from '@/ui/components';
 import { CartDrawer } from '@/ui/cart-drawer';
 import { CheckoutSheet } from '@/ui/checkout-sheet';
+import { printBill } from '@/lib/print-invoice';
 import { TransferSheet } from '@/ui/transfer-sheet';
 import { MoveGroupSheet } from '@/ui/move-group-sheet';
 import { CartDiscountSheet, type CartDiscountRow } from '@/ui/cart-discount-sheet';
@@ -55,6 +56,7 @@ const REFRESH_MS = 15_000;
  */
 export default function TableScreen() {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { api, user } = useSession();
   const { data, engine, state } = useOffline();
@@ -84,7 +86,10 @@ export default function TableScreen() {
   function runAfterCart() {
     const next = afterCart.current;
     afterCart.current = null;
-    next?.();
+    if (!next) return;
+    // discount, order type and payment work on the saved order: dishes still being saved are waited for (the
+    // screen has the reloaded order a moment after the last save)
+    void addQueue.current.then(() => setTimeout(next, 60));
   }
 
   const [discountOpen, setDiscountOpen] = useState(false);
@@ -97,12 +102,23 @@ export default function TableScreen() {
   const [promoSets, setPromoSets] = useState<VisibleSet[]>([]);
   const [promoBusy, setPromoBusy] = useState<string | null>(null);
   const [promoPick, setPromoPick] = useState<{ title: string; slots: PromotionSlot[] } | null>(null);
-  /** Taps queued but not yet saved, per variant: shown at once on the badges. */
-  const [queued, setQueued] = useState<Map<string, number>>(new Map());
+  /**
+   * Changes shown before kh-pos has them (dishes tapped, +/−, remove, send): the cart is updated at once, and each
+   * goes once the table is read again after it was saved (or once it waits on the phone, offline, where the outbox
+   * shows it instead).
+   */
+  const [ahead, setAhead] = useState<OutboxCommand[]>([]);
   const posInfoCache = useRef<{ posInfo?: PosInfo }>({});
   const addQueue = useRef<Promise<void>>(Promise.resolve());
+  /** Plain taps (no option, no note) waiting for the save in progress: the same dish's taps are saved as one. */
+  const tapBuffer = useRef(new Map<string, { product: MenuProduct; qty: number; ahead: string[] }>());
+  const flushWaiting = useRef(false);
+  /** Shown-ahead changes that are saved: they go when the table has been read again. */
+  const settled = useRef<string[]>([]);
 
-  const table = useMemo(() => (saved ? applyOutbox(saved, state.commands) : null), [saved, state.commands]);
+  const table = useMemo(() => (saved ? applyOutbox(saved, [...state.commands, ...ahead]) : null), [saved, state.commands, ahead]);
+  /** Lines only shown ahead (a dish not saved yet): no +/− or remove on them until kh-pos has them. */
+  const unsavedLines = useMemo(() => new Set(ahead.filter((c) => c.kind === 'addLine').map((c) => (c.payload as { lineId: string }).lineId)), [ahead]);
   /** "Table + Tag" style: this screen is one group at the table (lib/table-groups.ts). */
   const groupSeat = isGroupSeat(id);
   const seatName = !table
@@ -126,6 +142,18 @@ export default function TableScreen() {
     data.paymentMethods().then((r) => setMethods(r.data), () => undefined);
     void reloadShift();
   }, [data, id, reloadShift]);
+
+  /** Only the table (after saving taps): the payment methods and the shift have not changed. */
+  const loadTable = useCallback(async () => {
+    try {
+      const r = await data.table(id);
+      setSaved(r.data);
+      setStaleAt(r.stale ? r.savedAt : false);
+      setLoadError(null);
+    } catch (e) {
+      setLoadError(e);
+    }
+  }, [data, id]);
 
   // Reload when the screen is shown, when changes were sent to kh-pos, or when kh-pos is back.
   const { syncVersion, online } = state;
@@ -164,28 +192,22 @@ export default function TableScreen() {
   );
   const names = useMemo(() => modifierNames(products), [products]);
   const counts = orderCounts(table?.order);
-  const queuedTotal = [...queued.values()].reduce((a, b) => a + b, 0);
 
-  /** Portions per dish in the cart, including taps still being saved. */
+  /** Portions per dish in the cart (taps not saved yet included: they are shown ahead). */
   const inCart = useMemo(() => {
     const m = new Map<string, number>();
     for (const l of activeLines(table?.order)) m.set(l.variantId, (m.get(l.variantId) ?? 0) + Number(l.qty));
-    for (const [v, n] of queued) m.set(v, (m.get(v) ?? 0) + n);
     return m;
-  }, [table, queued]);
+  }, [table]);
 
   function showError(e: unknown) {
     Alert.alert(t(`errors.${errorKind(e)}`), e instanceof Error && e.message !== errorKind(e) ? e.message : undefined);
   }
 
-  const bump = (variantId: string, by: number) =>
-    setQueued((prev) => {
-      const next = new Map(prev);
-      const n = (next.get(variantId) ?? 0) + by;
-      if (n > 0) next.set(variantId, n);
-      else next.delete(variantId);
-      return next;
-    });
+  const showAhead = (c: NewCommand) => setAhead((prev) => [...prev, { ...c, status: 'pending', attempts: 0 } as OutboxCommand]);
+  const dropAhead = (ids: string[]) => {
+    if (ids.length) setAhead((prev) => prev.filter((c) => !ids.includes(c.id)));
+  };
 
   const command = <K extends CommandKind>(kind: K, payload: CommandPayload[K]): NewCommand<K> => ({
     id: Crypto.randomUUID(),
@@ -196,13 +218,12 @@ export default function TableScreen() {
     createdAt: Date.now(),
   });
 
+  /** Saves one dish (qty portions) now, or keeps it on the phone to send later when kh-pos can't be reached. */
   /**
-   * Adds one portion. Taps are saved one after another so none is lost or doubled. If kh-pos
-   * can't be reached the tap is kept on the phone and sent later; its order line id is made here
-   * so every attempt uses the same one.
+   * `known`: the table as read at the start of this batch of taps, shared by its dishes (each dish of a batch is a
+   * different one, so a dish's own line is as read). Read once per batch, again only after the batch opened the order.
    */
-  function quickAdd(p: MenuProduct, choice: ProductChoice = { qty: 1, options: [], note: '' }) {
-    bump(p.variantId, choice.qty);
+  async function saveDish(p: MenuProduct, choice: ProductChoice, aheadIds: string[], known: { table: RestaurantTable | null } = { table: null }) {
     const lineId = Crypto.randomUUID();
     const cmd = command('addLine', {
       lineId,
@@ -213,26 +234,82 @@ export default function TableScreen() {
       warehouseId,
       capEnabled,
     });
-    const job = addQueue.current.then(async () => {
+    try {
+      const how = await engine.run(cmd, async () => {
+        const fresh = known.table ?? (await api.table(id)); // latest order: another phone may have changed it
+        await addToTable(
+          api,
+          { table: fresh, warehouseId, product: p, qty: choice.qty, options: choice.options, note: choice.note, capEnabled },
+          () => lineId,
+          posInfoCache.current,
+        );
+        known.table = fresh.order ? fresh : null; // this dish opened the order: the next one reads the table again
+      });
+      if (how === 'queued') dropAhead(aheadIds); // kept on the phone: the outbox shows it now
+      else settled.current.push(...aheadIds);
+    } catch (e) {
+      showError(e);
+      settled.current.push(...aheadIds);
+    }
+  }
+
+  /** A change to the cart (+/−, remove, guests, send): shown at once, saved after the dishes tapped before it. */
+  function quickChange(cmd: NewCommand, online: () => Promise<void>): Promise<'done' | 'queued' | null> {
+    showAhead(cmd);
+    let result: 'done' | 'queued' | null = null;
+    return enqueue(async () => {
       try {
-        await engine.run(cmd, async () => {
-          const fresh = await api.table(id); // latest order: another phone may have changed it
-          await addToTable(
-            api,
-            { table: fresh, warehouseId, product: p, qty: choice.qty, options: choice.options, note: choice.note, capEnabled },
-            () => lineId,
-            posInfoCache.current,
-          );
-        });
+        result = await engine.run(cmd, online);
+        if (result === 'queued') dropAhead([cmd.id]);
+        else settled.current.push(cmd.id);
       } catch (e) {
         showError(e);
-      } finally {
-        await load();
-        bump(p.variantId, -choice.qty);
+        settled.current.push(cmd.id);
       }
+    }).then(() => result);
+  }
+
+  /** Runs a save after the ones before it; when it is the last, reloads the table once and settles the badges. */
+  function enqueue(work: () => Promise<void>): Promise<void> {
+    const job: Promise<void> = addQueue.current.then(async () => {
+      await work();
+      if (addQueue.current !== job) return; // more taps waiting: reload once, after them
+      await loadTable();
+      dropAhead(settled.current.splice(0));
     });
     addQueue.current = job;
     return job;
+  }
+
+  /**
+   * Adds portions. The badge counts the tap at once; saving happens one after another so none is lost or doubled.
+   * Quick taps on the same dish while a save is running are saved together (5 taps → one save of 5), so the cart
+   * keeps up with fast tapping. If kh-pos can't be reached the taps are kept on the phone and sent later.
+   */
+  function quickAdd(p: MenuProduct, choice: ProductChoice = { qty: 1, options: [], note: '' }) {
+    // in the cart at once, as the tap (kh-pos's line comes when it is saved)
+    const shown = command('addLine', {
+      lineId: Crypto.randomUUID(),
+      product: { productId: p.productId, variantId: p.variantId, productTitle: p.productTitle, price: p.price, discountedPrice: p.discountedPrice },
+      qty: choice.qty,
+      options: choice.options,
+      note: choice.note,
+      warehouseId,
+      capEnabled,
+    });
+    showAhead(shown);
+    if (choice.options.length > 0 || choice.note.trim()) return enqueue(() => saveDish(p, choice, [shown.id]));
+    const b = tapBuffer.current.get(p.variantId);
+    tapBuffer.current.set(p.variantId, { product: p, qty: (b?.qty ?? 0) + choice.qty, ahead: [...(b?.ahead ?? []), shown.id] });
+    if (flushWaiting.current) return addQueue.current;
+    flushWaiting.current = true;
+    return enqueue(async () => {
+      flushWaiting.current = false;
+      const taps = [...tapBuffer.current.values()];
+      tapBuffer.current.clear();
+      const known = { table: null as RestaurantTable | null };
+      for (const t of taps) await saveDish(t.product, { qty: t.qty, options: [], note: '' }, t.ahead, known);
+    });
   }
 
   /** Adds the lines of a promotion set one after another; kh-pos works out the promotion price. */
@@ -307,19 +384,49 @@ export default function TableScreen() {
   function setPending(line: OrderLine, qty: number) {
     const orderId = table?.order?.orderId;
     if (!orderId) return;
-    void submit(command('setPending', { orderDetailId: line.orderDetailId, qty, base: pendingQty(line) }), () => api.setPendingQty(orderId, line.orderDetailId, qty));
+    void quickChange(command('setPending', { orderDetailId: line.orderDetailId, qty, base: pendingQty(line) }), () => api.setPendingQty(orderId, line.orderDetailId, qty));
   }
 
   function remove(line: OrderLine) {
     const orderId = table?.order?.orderId;
     if (!orderId) return;
-    void submit(command('removeLine', { orderDetailId: line.orderDetailId }), () => api.removeLine(orderId, line.orderDetailId));
+    void quickChange(command('removeLine', { orderDetailId: line.orderDetailId }), () => api.removeLine(orderId, line.orderDetailId));
   }
 
   /** Opens the payment screen after the web's checks: an open shift, everything served, stock in the POS slot. */
+  // the latest startCheckout (with the order as reloaded after the dishes were saved), for the cart's Pay button
+  const checkoutRef = useRef<() => Promise<void>>(async () => undefined);
+  useEffect(() => {
+    checkoutRef.current = startCheckout;
+  });
+  /** The cashier takes payment (kh-pos "Orders" permission); a waiter prints the bill for the customer instead. */
+  const canPay = can(user, 'order', 'create');
+
+  /** Print bill (kh-pos web restaurant-summary.tsx): the customer's bill before payment, on the receipt printer. */
+  const billRef = useRef<() => Promise<void>>(async () => undefined);
+  useEffect(() => {
+    billRef.current = startPrintBill;
+  });
+  async function startPrintBill() {
+    const order = table?.order;
+    if (!order || order.localOnly) return;
+    try {
+      const settings = (await data.settings(warehouseId)).data;
+      const printer = await printBill({ api, settings, warehouseId, user, currency }, order.orderId);
+      if (printer) Alert.alert(t('cart.billPrinted', { printer }));
+      void loadTable();
+    } catch (e) {
+      Alert.alert(t('cart.billFailed'), e instanceof Error ? e.message : undefined);
+    }
+  }
+
   async function startCheckout() {
     const order = table?.order;
     if (!order) return;
+    if (!canPay) {
+      Alert.alert(t('checkout.cashierOnly'));
+      return;
+    }
     if (!shift) {
       Alert.alert(t('checkout.noShift'), undefined, [
         { text: t('common.cancel'), style: 'cancel' },
@@ -589,14 +696,14 @@ export default function TableScreen() {
   function setGuests(count: number) {
     const orderId = table?.order?.orderId;
     if (!orderId) return;
-    void submit(command('setGuests', { count }), () => api.setGuests(orderId, count));
+    void quickChange(command('setGuests', { count }), () => api.setGuests(orderId, count));
   }
 
   async function send() {
-    await addQueue.current; // include taps still being saved
     if (counts.pending < 1 && !engine.getState().online) return;
     let sent = false;
-    const result = await submit(command('sendToKitchen', {}), async () => {
+    // after the dishes tapped before it (queued behind them), shown as sent at once
+    const result = await quickChange(command('sendToKitchen', {}), async () => {
       const order = (await api.table(id)).order;
       const moves = kitchenMoves(order);
       if (!order || moves.length === 0) return;
@@ -615,7 +722,7 @@ export default function TableScreen() {
     );
   }
 
-  const cartCount = counts.portions + queuedTotal;
+  const cartCount = counts.portions;
   const openLine = activeLines(table.order).find((l) => l.orderDetailId === openLineId) ?? null;
 
   function openCustomize(line: OrderLine) {
@@ -650,7 +757,7 @@ export default function TableScreen() {
           accessibilityLabel={t('cart.open', { count: cartCount })}
           style={({ pressed }) => [styles.cartButton, pressed && styles.pressed]}
         >
-          {queuedTotal > 0 ? <ActivityIndicator size="small" color={colors.foreground} /> : <ShoppingCart size={22} color={colors.brandFrom} strokeWidth={2.2} />}
+          <ShoppingCart size={22} color={colors.brandFrom} strokeWidth={2.2} />
           {cartCount > 0 ? (
             <View style={styles.cartBadge}>
               <Text style={styles.cartBadgeText}>{cartCount > 99 ? '99+' : cartCount}</Text>
@@ -682,6 +789,7 @@ export default function TableScreen() {
         promotions={promoSets}
         onPromotion={addPromotion}
         promotionBusyId={promoBusy}
+        bottomInset={insets.bottom}
       />
       {promoPick ? (
         <PromotionPicker
@@ -718,7 +826,8 @@ export default function TableScreen() {
         imageFor={(variantId) => api.imageUrl(menuImage(products.find((p) => p.variantId === variantId)))}
         user={user}
         currency={currency}
-        busy={busy || queuedTotal > 0}
+        busy={busy}
+        unsavedLines={unsavedLines}
         onClose={() => setCartOpen(false)}
         onSetPending={setPending}
         onDelete={remove}
@@ -732,7 +841,11 @@ export default function TableScreen() {
           closeCartThen(startOrderType);
         }}
         onCheckout={() => {
-          closeCartThen(() => void startCheckout());
+          closeCartThen(() => void checkoutRef.current());
+        }}
+        canPay={canPay}
+        onPrintBill={() => {
+          closeCartThen(() => void billRef.current());
         }}
         onSetGuests={setGuests}
         onOpenLine={openCustomize}
@@ -755,6 +868,7 @@ export default function TableScreen() {
       ) : null}
       {transferTables ? <TransferSheet table={table} tables={transferTables} busy={busy} onClose={() => setTransferTables(null)} onTransfer={(b, d) => void doTransfer(b, d)} /> : null}
       <ReceiptSheet
+        autoPrint
         receipt={receipt}
         onClose={() => {
           setReceipt(null);

@@ -32,6 +32,8 @@ export interface PrinterItem {
 
 export type CategoryFormData = {
   title: string;
+  /** The parent category ('' = this is a parent itself). */
+  parentId: string;
   description: string;
   imageUrl: string;
   printerId: string;
@@ -40,10 +42,11 @@ export type CategoryFormData = {
   markExtraFee: number;
 };
 
-export const emptyCategoryForm = (): CategoryFormData => ({ title: '', description: '', imageUrl: '', printerId: '', sortOrder: 0, excludeFeeDelivery: false, markExtraFee: 0 });
+export const emptyCategoryForm = (): CategoryFormData => ({ title: '', parentId: '', description: '', imageUrl: '', printerId: '', sortOrder: 0, excludeFeeDelivery: false, markExtraFee: 0 });
 
 export const categoryFormOf = (c: CategoryItem): CategoryFormData => ({
   title: c.title,
+  parentId: text(c.parentId),
   description: text(c.description),
   imageUrl: text(c.imageUrl),
   printerId: text(c.printerId ?? c.printer?.id),
@@ -55,17 +58,14 @@ export const categoryFormOf = (c: CategoryItem): CategoryFormData => ({
 /** A category needs a title (the web disables Save without one). */
 export const categoryProblem = (f: CategoryFormData): 'title' | null => (f.title.trim() ? null : 'title');
 
-/**
- * The body kh-pos wants. The parent is not in the web form, so an existing category keeps its
- * parent as it was; a new one has none.
- */
+/** The body kh-pos wants. The parent is chosen in the form (the web form has none: there it stays as it was). */
 export function saveBody(f: CategoryFormData, existing?: CategoryItem) {
   return {
     ...(existing ? { id: existing.id } : {}),
     title: f.title.trim(),
     description: f.description,
     imageUrl: f.imageUrl || null,
-    parentId: existing?.parentId ?? null,
+    parentId: f.parentId || null,
     printerId: f.printerId || null,
     sortOrder: Math.floor(n(f.sortOrder)),
     excludeFeeDelivery: f.excludeFeeDelivery,

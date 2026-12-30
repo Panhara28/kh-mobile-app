@@ -21,6 +21,7 @@ import { Text } from '@/ui/text';
 import { colors, font, radius, space } from '@/ui/theme';
 
 type LanHost = typeof import('@/local/lan-host');
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded only when used: phone-only native code, kept out of tests and the web
 const lanHost = (): LanHost => require('@/local/lan-host') as LanHost;
 const idleSubscribe = () => () => undefined;
 const stopped = { running: false, error: null, served: 0, lastRequestAt: null };
@@ -89,7 +90,7 @@ export default function DevicesScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader title={t('devices.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.lead}>{t('devices.intro')}</Text>
@@ -269,6 +270,7 @@ function BackupCard({ mayManage }: { mayManage: boolean }) {
   async function save() {
     setBusy('save');
     try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded only when used: phone-only native code, kept out of tests and the web
       const uri = await (require('@/local/phone') as typeof import('@/local/phone')).exportPhoneBackup();
       if (!(await Sharing.isAvailableAsync())) throw new Error(t('devices.noShare'));
       await Sharing.shareAsync(uri, { mimeType: 'application/octet-stream', dialogTitle: t('devices.backupSave') });
@@ -291,6 +293,7 @@ function BackupCard({ mayManage }: { mayManage: boolean }) {
         onPress: () =>
           void (async () => {
             setBusy('restore');
+            // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded only when used: phone-only native code, kept out of tests and the web
             const phone = require('@/local/phone') as typeof import('@/local/phone');
             try {
               await phone.restorePhoneBackup(uri);

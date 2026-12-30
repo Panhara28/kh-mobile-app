@@ -36,11 +36,14 @@ export function CartDrawer({
   onSend,
   onServeAll,
   onCheckout,
+  onPrintBill,
+  canPay = true,
   onDiscount,
   onOrderType,
   onSetGuests,
   onOpenLine,
   onHidden,
+  unsavedLines,
 }: {
   visible: boolean;
   tableName: string;
@@ -65,6 +68,10 @@ export function CartDrawer({
   onServeAll: () => void;
   /** Opens the payment screen. */
   onCheckout: () => void;
+  /** Prints the customer's bill (not paid yet), as kh-pos web's "Print bill". */
+  onPrintBill?: () => void;
+  /** Takes payment: the cashier (kh-pos "Orders" permission). Waiters print the bill in its place. */
+  canPay?: boolean;
   /** Opens the "Discount cart" sheet. */
   onDiscount: () => void;
   /** Opens the order type sheet. */
@@ -72,6 +79,8 @@ export function CartDrawer({
   onSetGuests: (count: number) => void;
   /** Tapping a line opens "Customize Your Order" for it. */
   onOpenLine: (line: OrderLine) => void;
+  /** Lines of dishes tapped but not saved yet: shown, without +/− or remove until kh-pos has them. */
+  unsavedLines?: Set<string>;
 }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -94,26 +103,34 @@ export function CartDrawer({
   // Keep the "12 min" waiting times current while the cart is open.
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    if (!visible) {
-      setMenu(null);
-      setGuestDraft(null);
-      setResendDraft(null);
-      return;
-    }
-    setNow(new Date());
-    const h = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(h);
+    let live = true;
+    // closed: forget the open menus; open: the clock now, then every 30 s (set after the effect, not during it)
+    void Promise.resolve().then(() => {
+      if (!live) return;
+      if (!visible) {
+        setMenu(null);
+        setGuestDraft(null);
+        setResendDraft(null);
+      } else setNow(new Date());
+    });
+    const h = visible ? setInterval(() => setNow(new Date()), 30_000) : null;
+    return () => {
+      live = false;
+      if (h) clearInterval(h);
+    };
   }, [visible]);
 
   // Slide in from the right; keep the modal mounted until the slide-out has finished.
-  const slide = useRef(new Animated.Value(0)).current;
+  const [slide] = useState(() => new Animated.Value(0));
   const [mounted, setMounted] = useState(visible);
+  // on screen while open, and while sliding out after closing
+  const shown = visible || mounted;
   const hidden = useRef(onHidden);
   useEffect(() => {
     hidden.current = onHidden;
   });
   useEffect(() => {
-    if (visible) setMounted(true);
+    if (visible) void Promise.resolve().then(() => setMounted(true));
     Animated.timing(slide, { toValue: visible ? 1 : 0, duration: 220, useNativeDriver: true }).start(({ finished }) => {
       if (finished && !visible) {
         setMounted(false);
@@ -155,7 +172,7 @@ export function CartDrawer({
   };
 
   return (
-    <Modal visible={mounted} animationType="none" transparent onRequestClose={onClose} onDismiss={() => hidden.current?.()}>
+    <Modal visible={shown} animationType="none" transparent onRequestClose={onClose} onDismiss={onHidden}>
       <Animated.View style={[styles.backdrop, { opacity: slide }]}>
         <Pressable style={styles.fill} onPress={onClose} accessibilityLabel={t('common.close')} />
       </Animated.View>
@@ -202,6 +219,7 @@ export function CartDrawer({
             const servedAt = time(times.served);            const mods = line.orderModifiers ?? [];
             const options = mods.filter((m) => m.modifierItemId !== 'notes');
             const note = mods.find((m) => m.modifierItemId === 'notes');
+            const unsaved = !!unsavedLines?.has(line.orderDetailId);
             return (
               <SwipeRow
                 key={line.orderDetailId}
@@ -209,11 +227,11 @@ export function CartDrawer({
                 onOpenChange={(o) => setSwiped(o ? line.orderDetailId : null)}
                 onRemove={() => confirmDelete(line)}
                 removeLabel={t('cart.delete')}
-                disabled={busy}
+                disabled={busy || unsaved}
               >
               <View style={styles.line}>
                 <Pressable
-                  onPress={() => (swiped ? setSwiped(null) : onOpenLine(line))}
+                  onPress={() => (swiped ? setSwiped(null) : unsaved ? undefined : onOpenLine(line))}
                   accessibilityRole="button"
                   accessibilityLabel={`${line.qty} × ${name}`}
                   accessibilityHint={t('cart.openLineHint')}
@@ -297,7 +315,7 @@ export function CartDrawer({
                     <Stepper
                       value={pending}
                       min={cooking + served > 0 ? 0 : 1}
-                      disabled={busy}
+                      disabled={busy || unsaved}
                       onChange={(q) => onSetPending(line, q)}
                       decreaseLabel={`− ${name}`}
                       increaseLabel={`+ ${name}`}
@@ -368,13 +386,25 @@ export function CartDrawer({
               accessibilityLabel={t('cart.serveAll', { count: counts.cooking })}
               onPress={onServeAll}
             />
-            <ActionButton
-              label={`💳 ${t('checkout.button')}`}
-              color={colors.info}
-              disabled={busy || !canCheckout(order)}
-              accessibilityLabel={t('checkout.button')}
-              onPress={onCheckout}
-            />
+            {onPrintBill ? (
+              <ActionButton
+                label={canPay ? '🖨' : `🖨 ${t('cart.printBill')}`}
+                color={canPay ? colors.primary : colors.info}
+                disabled={busy || !order || activeLines(order).length === 0}
+                wide={!canPay}
+                accessibilityLabel={t('cart.printBill')}
+                onPress={onPrintBill}
+              />
+            ) : null}
+            {canPay ? (
+              <ActionButton
+                label={`💳 ${t('checkout.button')}`}
+                color={colors.info}
+                disabled={busy || !canCheckout(order)}
+                accessibilityLabel={t('checkout.button')}
+                onPress={onCheckout}
+              />
+            ) : null}
           </View>
         </View>
       </Animated.View>

@@ -56,7 +56,8 @@ const updatePickingListSchema = z.array(
   z.object({
     variantId: z.string(),
     slotId: z.string(),
-    qty: z.number(),
+    // picked stock leaves the slot when approved: never a negative amount (that would add stock)
+    qty: z.number().positive(),
     lotId: z.string(),
   }),
 );

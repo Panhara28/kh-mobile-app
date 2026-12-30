@@ -125,7 +125,7 @@ export default function DiscountsScreen() {
   const f = editing?.form;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader scrollY={scrollY} title={t('more.discounts')} right={mayAdd ? <Button title={`+ ${t('admin.add')}`} size="sm" onPress={() => { setProblem(false); setEditing({ row: null, form: emptyDiscountForm() }); }} /> : undefined} />
       <View style={styles.tabs}>
         <Chip label={t('discounts.tabDiscounts')} selected onPress={() => undefined} />

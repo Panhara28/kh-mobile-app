@@ -11,6 +11,7 @@ export const resources = { en: { translation: en }, km: { translation: km } } as
 /** Khmer first, like the kh-pos web app (its default locale is km). */
 export function initI18n(language: Language = 'km'): typeof i18n {
   if (!i18n.isInitialized) {
+    // eslint-disable-next-line import/no-named-as-default-member -- i18next is used through its default instance (its docs)
     void i18n.use(initReactI18next).init({
       resources,
       lng: language,
@@ -24,6 +25,7 @@ export function initI18n(language: Language = 'km'): typeof i18n {
     for (const [lng, bundle] of Object.entries(resources)) {
       i18n.addResourceBundle(lng, 'translation', bundle.translation, true, true);
     }
+    // eslint-disable-next-line import/no-named-as-default-member -- i18next is used through its default instance (its docs)
     void i18n.changeLanguage(i18n.language);
   }
   return i18n;

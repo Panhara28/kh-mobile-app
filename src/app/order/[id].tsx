@@ -182,7 +182,7 @@ export default function OrderDetailScreen() {
   const showReceipt = () => setReceipt(receiptFromDetail(detail, { names, methods: methodNames(methods), exchangeRate, currency }));
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader title={`${t('orders.detail')} #${info.invoiceNo}`} />
       {staleAt !== false ? <StaleBanner savedAt={staleAt} /> : null}
       <ScrollView contentContainerStyle={styles.content}>

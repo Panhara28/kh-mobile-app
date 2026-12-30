@@ -181,9 +181,10 @@ export class ShiftService {
       saleCashUsd += Number(amount.usd);
       saleCashKhr += Number(amount.khr);
     });
-    const closedCashUsd =
-      Number(shift.openedCashUsd || 0) + saleCashUsd - summary.amountReturned;
-    const closedCashKhr = Number(shift.openedCashKhr || 0) + saleCashKhr;
+    // refunds are paid out in the store currency
+    const khrStore = summary.currency === "KHR";
+    const closedCashUsd = Number(shift.openedCashUsd || 0) + saleCashUsd - (khrStore ? 0 : summary.amountReturned);
+    const closedCashKhr = Number(shift.openedCashKhr || 0) + saleCashKhr - (khrStore ? summary.amountReturned : 0);
 
     return {
       shiftId: shift.shiftId,
@@ -249,36 +250,17 @@ export class ShiftService {
       string,
       { usd: number; khr: number; qty: number }
     > = {};
+    // A payment's amount_used is in the store currency. The drawer holds the money in the currency it was paid in:
+    // dollars paid count as dollars and riel as riel, whichever currency the store keeps its prices in.
     for (const payment of payments) {
-      if (!amountByMethod[payment.method!]) {
-        amountByMethod[payment.method!] = {
-          usd:
-            payment.currency === "USD" ? Number(payment.amount_used || 0) : 0,
-          khr:
-            payment.currency === "KHR"
-              ? Number(
-                  currentCurrency === "KHR"
-                    ? Number(payment.amount_used) /
-                        Number(payment.exchange_rate)
-                    : Number(payment.amount_used) *
-                        Number(payment.exchange_rate),
-                )
-              : 0,
-          qty: 1,
-        };
-      } else {
-        amountByMethod[payment.method!].usd +=
-          payment.currency === "USD" ? Number(payment.amount_used || 0) : 0;
-        amountByMethod[payment.method!].khr +=
-          payment.currency === "KHR"
-            ? Number(
-                currentCurrency === "KHR"
-                  ? Number(payment.amount_used) / Number(payment.exchange_rate)
-                  : Number(payment.amount_used) * Number(payment.exchange_rate),
-              )
-            : 0;
-        amountByMethod[payment.method!].qty += 1;
-      }
+      const used = Number(payment.amount_used || 0);
+      const rate = Number(payment.exchange_rate) || 1;
+      const usd = payment.currency === "USD" ? (currentCurrency === "KHR" ? used / rate : used) : 0;
+      const khr = payment.currency === "KHR" ? (currentCurrency === "KHR" ? used : used * rate) : 0;
+      const row = (amountByMethod[payment.method!] ??= { usd: 0, khr: 0, qty: 0 });
+      row.usd += usd;
+      row.khr += khr;
+      row.qty += 1;
     }
 
     const orderSummary = await this.db.table("customer_order")
@@ -298,6 +280,7 @@ export class ShiftService {
       totalOrder: Number(orderSummary?.total_order || 0),
       totalAmount: Number(orderSummary?.total_amount || 0),
       totalPayments,
+      currency: currentCurrency,
       amountByMethod,
       amountReturned,
       returns: returns.reduce((a, b) => a + Number(b.quantity), 0),

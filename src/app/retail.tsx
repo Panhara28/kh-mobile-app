@@ -347,7 +347,7 @@ export default function RetailScreen() {
       </Modal>
 
       {pay ? <CheckoutSheet total={total} currency={currency} exchangeRate={exchangeRate} methods={methods} busy={busy} onClose={cancelPay} onComplete={(p) => void complete(p)} /> : null}
-      <ReceiptSheet receipt={receipt} onClose={() => setReceipt(null)} />
+      <ReceiptSheet autoPrint receipt={receipt} onClose={() => setReceipt(null)} />
       {sheet === 'customer' ? (
         <RetailCustomerSheet
           current={customer}

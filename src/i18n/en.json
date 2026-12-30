@@ -44,7 +44,11 @@
     "emptySearch": "No items match \"{{query}}\".",
     "searching": "Searching...",
     "results": "{{count}} results for \"{{query}}\"",
-    "clear": "Clear search"
+    "clear": "Clear search",
+    "allOf": "All {{name}}",
+    "noPrice": "No price",
+    "noPriceTitle": "No price yet",
+    "noPriceText": "Set a price for this item in Products before selling it."
   },
   "session": {
     "unreachable": "Can't reach the KH POS server to check your login.",
@@ -79,7 +83,8 @@
     "newGroupTitle": "New group",
     "tagOnSave": "The tag number is given when the first dish is saved.",
     "tapWhenClean": "Tap when the table is clean",
-    "cleanFailed": "Could not mark the table clean"
+    "cleanFailed": "Could not mark the table clean",
+    "noShift": "No shift is open. Open one before taking payment."
   },
   "tableStatus": {
     "available": "Free",
@@ -138,7 +143,11 @@
     "guestsCount": "Guests: {{count}}. Tap to change",
     "sendToKitchen": "Send to Kitchen",
     "serveAll": "Serve all ({{count}})",
-    "servedAll": "Served"
+    "servedAll": "Served",
+    "saving": "Saving…",
+    "printBill": "Print receipt",
+    "billPrinted": "Receipt printed on {{printer}}",
+    "billFailed": "Couldn't print the receipt"
   },
   "customize": {
     "title": "Customize Your Order",
@@ -284,7 +293,8 @@
     "needStock": "Some items must be moved into the POS slot before checkout. Try anyway?",
     "tryAnyway": "Try anyway",
     "savedOffline": "Saved on this phone. The payment is sent to KH POS as soon as it can be reached.",
-    "paid": "Paid"
+    "paid": "Paid",
+    "cashierOnly": "Only the cashier can take payment. Print the receipt for the customer."
   },
   "receipt": {
     "title": "Receipt",
@@ -302,7 +312,9 @@
     "share": "Share",
     "print": "Print",
     "done": "Done",
-    "printFailed": "Couldn't print"
+    "printFailed": "Couldn't print",
+    "printingOn": "Printing on {{printer}}…",
+    "printedOn": "Printed on {{printer}}"
   },
   "shift": {
     "title": "Shift",
@@ -753,7 +765,12 @@
     "enableSaleAsk": "Are you sure you want to enable products in this category for sale?",
     "disableSaleAsk": "Are you sure you want to disable products in this category for sale?",
     "saleFailed": "Failed to update product status.",
-    "branchNote": "This is not the main branch: only the printer can be changed here."
+    "branchNote": "This is not the main branch: only the printer can be changed here.",
+    "noParent": "None (main category)",
+    "parentHasSub": "This category has sub-categories, so it stays a main category.",
+    "subN": "{{count}} sub-categories",
+    "hasSubTitle": "Has sub-categories",
+    "hasSubText": "Move or delete its {{count}} sub-categories first."
   },
   "modifiers": {
     "title": "Title",
@@ -2021,7 +2038,18 @@
     "purge_failed": "failed",
     "preview": "Invoice preview",
     "previewHint": "This is kh-pos' own receipt with a sample order, as the web shows it. It changes as you edit.",
-    "previewOffline": "The invoice preview needs the server."
+    "kq": {
+      "title": "Kitchen tickets",
+      "none": "None waiting: every ticket sent has printed.",
+      "waiting_one": "{{count}} ticket waiting to print",
+      "waiting_other": "{{count}} tickets waiting to print",
+      "noPrinting": "This app cannot print to network printers (Expo Go). Use the installed app on the main device.",
+      "down": "Printer {{printer}} does not answer: {{error}}. Check it is on, on the same Wi-Fi, and its IP address.",
+      "printNow": "Print now"
+    },
+    "receiptPrinter": "Receipts print on",
+    "printTest": "Print test",
+    "printTestOn": "Print test on {{printer}}"
   },
   "delivery": {
     "name": "Delivery Name",
@@ -2430,5 +2458,43 @@
     "connectTextOther": "This device will use the new main device. You will be signed out.",
     "cameraNeeded": "Allow the camera to scan the QR code.",
     "scanHint": "Point the camera at the QR code on the main device."
+  },
+  "mimport": {
+    "title": "Import restaurant menu",
+    "intro": "Adds the restaurant's 107 dishes under your parent and sub-categories. Check the plan below: nothing is written until you tap Import.",
+    "categories": "Categories",
+    "missing": "These categories are not on this device yet.",
+    "addTitle": "To add: {{count}}",
+    "addedTitle": "Added: {{count}}",
+    "split": "{{on}} on sale, {{hidden}} hidden",
+    "hiddenTitle": "Hidden until confirmed: {{count}}",
+    "hiddenHint": "Name or price needs checking. Set the price, then turn on For sale in Products.",
+    "noPrice": "no price",
+    "skipTitle": "Already there, not changed: {{count}}",
+    "skip_code": "code already used",
+    "skip_deletedCode": "code used by a deleted product",
+    "skip_name": "same name already there",
+    "skip_renamed": "renamed from មីជី",
+    "fixesTitle": "Fixes",
+    "hideRow": "Hide {{code}} {{name}} (not deleted)",
+    "otherWrong": "Has មីជី but is not on the list, left as is: {{name}}",
+    "warnInStock": "Settings › Product menu › \"Only in stock\" is on: dishes have no stock, so they will not show on the order screen. Turn it off.",
+    "warnForSale": "Settings › Product menu › \"Only for sale\" is off: hidden dishes would still show on the order screen. Turn it on.",
+    "backupFirst": "A backup of all data is saved on this device first.",
+    "importN": "Back up and import ({{count}})",
+    "nothing": "Nothing to import",
+    "confirmTitle": "Import the menu?",
+    "confirmText": "{{add}} dishes added, {{rename}} renamed, {{hide}} hidden. A backup is saved first. All of it is saved together, or nothing.",
+    "import": "Import",
+    "failed": "Import failed: nothing was saved",
+    "doneTitle": "Menu imported",
+    "doneText": "{{on}} dishes on sale, {{hidden}} hidden, {{rename}} renamed, {{hide}} hidden by code.",
+    "backupAt": "Backup saved: {{path}}",
+    "why_noParent": "no category named \"{{parent}}\"",
+    "why_noCategory": "no category named \"{{sub}}\"",
+    "why_parentNotSet": "\"{{sub}}\" exists, but its Parent category is not set to \"{{parent}}\"",
+    "why_twice": "two categories named \"{{sub}}\" under \"{{parent}}\"",
+    "willCreate": "＋ = not on this device yet: made with the import, with these names.",
+    "confirmCategories": "{{count}} sub-categories and their parents are made first."
   }
 }

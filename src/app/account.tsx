@@ -113,7 +113,7 @@ export default function AccountScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader title={t('more.account')} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Card style={styles.card}>
@@ -170,6 +170,7 @@ export default function AccountScreen() {
 
         {can(user, 'setting', 'read') ? <Button title={t('more.settings')} variant="outline" onPress={() => router.push('/settings')} /> : null}
         <Button title={t('devices.title')} variant="outline" onPress={() => router.push('/devices')} />
+        {user?.role?.role === 'OWNER' ? <Button title={t('mimport.title')} variant="outline" onPress={() => router.push('/menu-import')} /> : null}
 
         <View>
           <Button

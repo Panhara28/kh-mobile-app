@@ -1,5 +1,6 @@
 // @ts-nocheck
 // GENERATED from kh-pos-v2 by scripts/sync-core.mjs. Do not edit: change kh-pos-v2, then sync.
+import { HttpError } from "../lib/server-functions/customer-scope";
 import { UserInfo } from "../lib/server-functions/get-auth-from-token";
 import type { Db } from "../db/db";
 import { SlotMovementService } from "./slot-movement";
@@ -39,6 +40,13 @@ export class ReceiveReplenishment {
       if (replenishment.from_warehouse === this.user.currentWarehouseId) {
         throw new Error("Cannot receive replenishment from the same warehouse");
       }
+      // only the branch it is sent to receives it (the owner works in every branch), sent and not yet fully received
+      if (this.user.role?.role !== "OWNER" && replenishment.to_warehouse !== this.user.currentWarehouseId) {
+        throw new HttpError(403, "This replenishment is for another branch");
+      }
+      if (!["approved", "receiving"].includes(String(replenishment.status))) {
+        throw new HttpError(400, "Only an approved replenishment can be received");
+      }
 
       // add received items to inventory
       const stockService = new SlotMovementService(tx);
@@ -54,8 +62,12 @@ export class ReceiveReplenishment {
           item.replenishmentDetailId,
           tx,
         );
-        if (!replenishmentDetail) {
-          throw new Error("Replenishment detail not found");
+        if (!replenishmentDetail || replenishmentDetail.replenish_id !== this.replenishmentId) {
+          throw new HttpError(400, "This item is not in this replenishment");
+        }
+        const slot = await tx.row("warehouse_slot", { id: item.slotId });
+        if (!slot || slot.warehouse_id !== replenishment.to_warehouse) {
+          throw new HttpError(400, "Receive into a slot of the branch it is sent to");
         }
 
         const remainingQty =

@@ -8,7 +8,7 @@ import { Text } from '@/ui/text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { KhPosApi } from '@/lib/api';
 import { fetchAllPages, type SupplierRow } from '@/lib/catalog';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, type CurrencyCode } from '@/lib/money';
 import type { OfflineData } from '@/lib/offline/data';
 import { emptySupplierPrice, labelHtml, supplierPriceCreateBody, supplierPriceForm, supplierPriceUpdateBody, validateSupplierPrice, type SupplierPriceForm, type SupplierPriceRow } from '@/lib/product-list';
 import { movementDirection, variantLabel, type MovementRow } from '@/lib/stock-activity';
@@ -188,10 +188,10 @@ export function SupplierPriceModal({ api, data, variantId, title, currency, canE
             <Card key={r.id ?? i} style={styles.card}>
               <View style={styles.row}>
                 <Text style={styles.heading}>{r.supplier?.name ?? '?'}</Text>
-                <Text style={styles.heading}>{formatMoney(r.price, 'USD')}</Text>
+                <Text style={styles.heading}>{formatMoney(r.price, currency as CurrencyCode)}</Text>
               </View>
               <Text style={styles.muted}>{r.effectDate ? `${t('plist.effective')} ${r.effectDate.slice(0, 10)}` : ''}</Text>
-              {r.scheduledAt ? <Text style={styles.muted}>{t('plist.scheduled', { price: formatMoney(r.scheduledPrice ?? 0, 'USD'), date: r.scheduledAt.slice(0, 10) })}</Text> : null}
+              {r.scheduledAt ? <Text style={styles.muted}>{t('plist.scheduled', { price: formatMoney(r.scheduledPrice ?? 0, currency as CurrencyCode), date: r.scheduledAt.slice(0, 10) })}</Text> : null}
               {canEdit && r.id ? (
                 <View style={styles.row}>
                   <Button title={t('admin.edit')} variant="outline" size="sm" onPress={() => { setProblem(null); setEditing({ id: r.id!, form: supplierPriceForm(r) }); }} />
@@ -231,7 +231,7 @@ export function LabelModal({ title, variant, barcode, price, discountedPrice, cu
           <Text style={[styles.heading, styles.center]}>{title}</Text>
           {variant && variant !== 'ns' ? <Text style={[styles.muted, styles.center]}>{variant}</Text> : null}
           <Text style={[styles.title, styles.center]}>
-            {discountedPrice != null && discountedPrice < price ? `${formatMoney(discountedPrice, 'USD')}` : formatMoney(price, 'USD')}
+            {discountedPrice != null && discountedPrice < price ? `${formatMoney(discountedPrice, currency as CurrencyCode)}` : formatMoney(price, currency as CurrencyCode)}
           </Text>
           {barcode ? <Text style={[styles.mono, styles.center]}>{barcode}</Text> : <Text style={[styles.muted, styles.center]}>{t('plist.noBarcode')}</Text>}
         </Card>

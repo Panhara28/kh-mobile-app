@@ -24,7 +24,7 @@ export default function BoardScreen() {
   const { t } = useTranslation();
   const [range, setRange] = useState<DateRange | null>(() => rangeFor('month'));
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader title={t('more.board')} />
       <DateRangeBar initial="month" onChange={(r) => setRange(r)} />
       {range ? <Body range={range} /> : <EmptyState title={t('reports.pickDates')} />}

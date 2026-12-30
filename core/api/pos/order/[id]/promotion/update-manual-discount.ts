@@ -11,9 +11,9 @@ import { z } from "zod";
 const updateManualDiscountSchema = z.array(
   z.object({
     itemId: z.string().uuid(),
-    amount: z.number().default(0),
+    amount: z.number().min(0).default(0),
     discountType: z.enum(["PERCENTAGE", "AMOUNT"]).default("AMOUNT"),
-  })
+  }).refine((x) => x.discountType !== "PERCENTAGE" || x.amount <= 100, { message: "A percentage discount is at most 100" })
 );
 
 const idSchema = z.object({

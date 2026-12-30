@@ -2,8 +2,8 @@
 // GENERATED from kh-pos-v2 by scripts/sync-core.mjs. Do not edit: change kh-pos-v2, then sync.
 import type { Db } from "../../db/db";
 import { Formatter } from "../formatter";
-import { checkNetworkPrinter } from "./network-printer";
-import { printDocuments, resolvePrinter, toDocuments, type NetworkPrinter, type PrinterHint } from "./print-job";
+import { checkNetworkPrinter, sendToNetworkPrinter } from "./network-printer";
+import { renderDocuments, resolvePrinter, toDocuments, type NetworkPrinter, type PrinterHint } from "./print-job";
 
 /**
  * Prints kitchen tickets from `print_queue` on the kh-pos server. Each row is printed to its network printer, then
@@ -63,66 +63,79 @@ function markFailed<K>(map: Map<K, Failure>, key: K, error: string, label: strin
   if (attempts === 1 || attempts % 20 === 0) console.error(`${label} (attempt ${attempts}): ${error}`);
 }
 
-/** Prints what is queued now. Returns how many tickets were printed. */
+/**
+ * Prints what is queued now. Returns how many tickets were printed.
+ *
+ * The slow part (checking the printer answers, drawing each ticket) is done before the transaction, so the database
+ * is never held while a printer is waited for (on the phone, other requests would wait too). Inside the transaction
+ * the rows are claimed (FOR UPDATE SKIP LOCKED: another process that drew the same ticket skips it), sent, logged
+ * and removed.
+ */
 export async function processKitchenQueue(db: Db): Promise<number> {
-  let printed = 0;
   // Cheap read first: an idle queue (the usual case) shouldn't take the write lock every round.
   const waiting = await db.table("print_queue").select("id").limit(1);
   if (waiting.length === 0) return 0;
-  await db.tx(async (trx) => {
-    const rows: QueueRow[] = await trx.table("print_queue").orderBy("id").limit(BATCH).forUpdate().skipLocked();
-    const now = Date.now();
+  const rows: QueueRow[] = await db.table("print_queue").orderBy("id").limit(BATCH);
+  const now = Date.now();
 
-    // group by printer, keeping queue order inside each group
-    const groups = new Map<string, { printer: NetworkPrinter; items: { row: QueueRow; hint: PrinterHint }[] }>();
-    for (const row of rows) {
-      if ((failed.get(row.id)?.until ?? 0) > now) continue;
-      const hint = parse(row.printer_info) as PrinterHint;
-      try {
-        const printer = await resolvePrinter(trx, row.warehouse_id, hint);
-        const key = `${printer.ip}:${printer.port}`;
-        if (!groups.has(key)) groups.set(key, { printer, items: [] });
-        groups.get(key)!.items.push({ row, hint });
-      } catch (e) {
-        markFailed(failed, row.id, e instanceof Error ? e.message : String(e), `Kitchen ticket ${row.id} has no printer`);
-      }
+  // group by printer, keeping queue order inside each group
+  const groups = new Map<string, { printer: NetworkPrinter; items: QueueRow[] }>();
+  for (const row of rows) {
+    if ((failed.get(row.id)?.until ?? 0) > now) continue;
+    try {
+      const printer = await resolvePrinter(db, row.warehouse_id, parse(row.printer_info) as PrinterHint);
+      const key = `${printer.ip}:${printer.port}`;
+      if (!groups.has(key)) groups.set(key, { printer, items: [] });
+      groups.get(key)!.items.push(row);
+    } catch (e) {
+      markFailed(failed, row.id, e instanceof Error ? e.message : String(e), `Kitchen ticket ${row.id} has no printer`);
     }
+  }
 
-    await Promise.all(
-      [...groups.entries()].map(async ([key, { printer, items }]) => {
-        if ((down.get(key)?.until ?? 0) > now) return;
+  // each printer on its own, in parallel; its tickets one by one in queue order, each printed as soon as it is drawn
+  let printed = 0;
+  await Promise.all(
+    [...groups.entries()].map(async ([key, { printer, items }]) => {
+      if ((down.get(key)?.until ?? 0) > now) return;
+      try {
+        await checkNetworkPrinter(printer.ip, printer.port, 3000);
+      } catch (e) {
+        markFailed(down, key, e instanceof Error ? e.message : String(e), `Printer ${key} not reachable, ${items.length} kitchen ticket(s) waiting`);
+        return;
+      }
+      down.delete(key);
+      for (const row of items) {
         try {
-          await checkNetworkPrinter(printer.ip, printer.port, 3000);
-        } catch (e) {
-          markFailed(down, key, e instanceof Error ? e.message : String(e), `Printer ${key} not reachable, ${items.length} kitchen ticket(s) waiting`);
-          return;
-        }
-        down.delete(key);
-        for (const { row, hint } of items) {
-          try {
-            await printDocuments(printer, toDocuments(parse(row.content)), hint);
-          } catch (e) {
-            markFailed(failed, row.id, e instanceof Error ? e.message : String(e), `Kitchen ticket ${row.id} not printed`);
-            return; // keep this printer's tickets in order: try again next round
-          }
-          await trx.insert("print_kitchen_log", {
-            order_id: row.order_id || "",
-            order_detail_id: row.order_detail_id || "",
-            item_price: row.item_price || "0",
-            printed_at: Formatter.getNowDateTime(),
-            content: JSON.stringify(parse(row.content)),
-            printer_info: JSON.stringify(parse(row.printer_info)),
-            is_testing: (await isTestingBranch(trx, row.warehouse_id)) ? 1 : 0,
-            warehouse_id: row.warehouse_id,
-            kind: row.kind,
+          // drawn outside the transaction: the database is not held while the ticket is drawn
+          const bytes = await renderDocuments(printer, toDocuments(parse(row.content)), parse(row.printer_info) as PrinterHint);
+          const done = await db.tx(async (trx) => {
+            // claimed: another process that drew this ticket too skips it, so it never prints twice
+            const mine = await trx.table("print_queue").where({ id: row.id }).select("id").forUpdate().skipLocked();
+            if (!mine.length) return false;
+            await sendToNetworkPrinter(printer.ip, printer.port, bytes);
+            await trx.insert("print_kitchen_log", {
+              order_id: row.order_id || "",
+              order_detail_id: row.order_detail_id || "",
+              item_price: row.item_price || "0",
+              printed_at: Formatter.getNowDateTime(),
+              content: JSON.stringify(parse(row.content)),
+              printer_info: JSON.stringify(parse(row.printer_info)),
+              is_testing: (await isTestingBranch(trx, row.warehouse_id)) ? 1 : 0,
+              warehouse_id: row.warehouse_id,
+              kind: row.kind,
+            });
+            await trx.del("print_queue", { id: row.id });
+            return true;
           });
-          await trx.del("print_queue", { id: row.id });
           failed.delete(row.id);
-          printed++;
+          if (done) printed++;
+        } catch (e) {
+          markFailed(failed, row.id, e instanceof Error ? e.message : String(e), `Kitchen ticket ${row.id} not printed`);
+          return; // keep this printer's tickets in order: try again next round
         }
-      }),
-    );
-  });
+      }
+    }),
+  );
   return printed;
 }
 
@@ -133,6 +146,15 @@ export function kitchenQueueStatus() {
     ticketsFailed: [...failed.entries()].map(([id, v]) => ({ id, attempts: v.attempts, error: v.error })),
   };
 }
+
+/** Forgets the waits after failures, so the next round tries every printer and ticket again ("Print now"). */
+export function retryKitchenQueueNow() {
+  down.clear();
+  failed.clear();
+}
+
+/** Whether the print worker runs in this process. */
+export const kitchenWorkerStarted = () => started;
 
 let started = false;
 

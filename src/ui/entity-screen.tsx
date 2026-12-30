@@ -178,7 +178,7 @@ export function EntityScreen<Row, F extends Record<string, unknown>>({ config }:
   const set = (key: string, value: unknown) => setEditing((e) => (e ? { ...e, form: { ...e.form, [key]: value } } : e));
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader scrollY={scrollY}
         title={config.title}
         right={
