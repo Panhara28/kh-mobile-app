@@ -73,6 +73,8 @@ let sql: ReturnType<typeof nodeDriver>;
 const main = device('main');
 const tab = device('wifi');
 let wh = '';
+/** The dish section 2 adds (the demo menu has a Fish Amok too: it is found by id, not by name). */
+let dishId = '';
 
 beforeAll(async () => {
   sql = nodeDriver(new (require('node:sqlite').DatabaseSync)(':memory:'));
@@ -120,7 +122,6 @@ it('a GET that says it sends JSON but sends nothing is not a server error', asyn
 
 describe('2. admin: the owner sets up, a supervisor edits', () => {
   let categoryId = '';
-  let dishId = '';
 
   it('the owner adds a category and a priced dish on the main tablet; the second tablet sees them on the menu', async () => {
     const before = changeToken();
@@ -136,7 +137,7 @@ describe('2. admin: the owner sets up, a supervisor edits', () => {
     f.variants = f.variants.map((v) => ({ ...v, price: 6, purchasedCost: 2.5 }));
     await main.api.call('POST', '/api/product-v2', createBody(f));
     dishId = f.productId;
-    const dish = (await menu(tab)).find((p) => p.productTitle.startsWith('Fish Amok'));
+    const dish = (await menu(tab)).find((p) => p.productId === dishId);
     expect(dish).toBeDefined();
     expect(Number(dish!.price)).toBe(6);
   });
@@ -148,7 +149,7 @@ describe('2. admin: the owner sets up, a supervisor edits', () => {
     const f = formFromDetail(detail);
     f.variants = f.variants.map((v: any) => ({ ...v, price: 6.5 }));
     await tab.api.call('PUT', '/api/product-v2', updateBody(f));
-    expect(Number((await menu(main)).find((p) => p.productTitle.startsWith('Fish Amok'))!.price)).toBe(6.5);
+    expect(Number((await menu(main)).find((p) => p.productId === dishId)!.price)).toBe(6.5);
   });
 
   it('a waiter or cashier cannot change the menu', async () => {
@@ -184,8 +185,8 @@ describe('3. restaurant: a service with two tablets', () => {
     const free = (await tab.api.tables()).filter((t) => !t.order);
     [tableA, tableB] = [free[0]!.id, free[1]!.id];
     const dishes = await menu(tab);
-    const amok = dishes.find((p) => p.productTitle.startsWith('Fish Amok'))!;
-    const other = dishes.find((p) => Number(p.price) > 0 && !p.productTitle.startsWith('Fish Amok'))!;
+    const amok = dishes.find((p) => p.productId === dishId)!;
+    const other = dishes.find((p) => Number(p.price) > 0 && p.productId !== dishId)!;
     const before = changeToken();
     await addToTable(tab.api, { table: await tab.api.table(tableA), warehouseId: wh, product: amok, qty: 2, options: [], note: 'no chili' }, newId);
     await addToTable(tab.api, { table: await tab.api.table(tableA), warehouseId: wh, product: other, qty: 1, options: [], note: '' }, newId);

@@ -3,6 +3,7 @@
  * grouped by category with supply price, modifier, discount, revenue and profit; filters; a chart of
  * the top products by revenue, quantity or profit; export.
  */
+import { dishTitle } from './menu';
 
 const n = (v: unknown) => Number(v) || 0;
 
@@ -80,7 +81,7 @@ export function chartItems(rows: SaleRow[], view: ChartValue): ChartItem[] {
   const grouped = new Map<string, ChartItem>();
   for (const r of rows) {
     if (r.type !== 'detail') continue;
-    const fullName = r.name || 'Unknown Product';
+    const fullName = dishTitle(r.name) || 'Unknown Product';
     const value = view === 'qty' ? r.totalQty : view === 'profit' ? r.profit : r.revenue;
     const e = grouped.get(fullName) ?? { name: fullName.split('-')[0]!.trim(), fullName, value: 0 };
     e.value += n(value);

@@ -119,7 +119,7 @@ export default function AccountScreen() {
         <Card style={styles.card}>
           <Text style={styles.heading}>{user?.fullname || user?.username}</Text>
           <Text style={styles.muted}>{[user?.username, user?.role?.role, user?.warehouse?.name].filter(Boolean).join(' · ')}</Text>
-          {mayShift || shift ? <Button title={shift ? t('account.closeShift') : t('account.openShift')} variant="outline" onPress={() => router.push('/shift')} /> : null}
+          {mayShift ? <Button title={shift ? t('account.closeShift') : t('account.openShift')} variant="outline" onPress={() => router.push('/shift')} /> : null}
         </Card>
 
         <Card style={styles.card}>

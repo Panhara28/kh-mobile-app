@@ -55,7 +55,7 @@ function Body({ range }: { range: DateRange }) {
         {local.length > 0 ? (
           <Card style={styles.card}>
             <Text style={styles.section}>{t('board.local')}</Text>
-            <BarList rows={bar(local)} format={(v) => local.find((r) => r.value === v)?.text ?? String(v)} />
+            <BarList rows={bar(local)} format={(v) => formatMoney(v, currency)} />
             {local.map((r) => (
               <Pressable key={r.key} onPress={() => open(r)} accessibilityRole="button" style={({ pressed }) => [styles.open, pressed && styles.pressed]}>
                 <Text style={styles.openText}>{`${r.name} ›`}</Text>

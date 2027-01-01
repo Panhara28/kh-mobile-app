@@ -36,7 +36,7 @@ export default function ShiftScreen() {
   const { t } = useTranslation();
   const { api } = useSession();
   const { state, data } = useOffline();
-  const { exchangeRate, tagCount } = useBranch();
+  const { exchangeRate, tagCount, currency } = useBranch();
   const { shift, loaded, error, reload } = useShift();
   const { command, submit, busy } = useRunner();
 
@@ -112,12 +112,12 @@ export default function ShiftScreen() {
                 {receipt ? (
                   <>
                     <Line label={t('shift.orders')} value={String(receipt.orders)} />
-                    <Line label={t('shift.sales')} value={formatMoney(receipt.sales, 'USD')} />
+                    <Line label={t('shift.sales')} value={formatMoney(receipt.sales, currency)} />
                     <Line label={t('shift.payments')} value={String(receipt.payments)} />
                     {Object.entries(receipt.amountByMethod ?? {}).map(([method, v]) => (
                       <Line key={method} label={`  ${method}`} value={`${formatMoney(v.usd, 'USD')} · ${formatMoney(v.khr, 'KHR')} (${v.qty})`} />
                     ))}
-                    {receipt.returns > 0 ? <Line label={t('shift.returns')} value={`${receipt.returns} · ${formatMoney(receipt.amountReturned, 'USD')}`} /> : null}
+                    {receipt.returns > 0 ? <Line label={t('shift.returns')} value={`${receipt.returns} · ${formatMoney(receipt.amountReturned, currency)}`} /> : null}
                     <Line label={t('shift.guests')} value={String(receipt.totalCustomer)} />
                   </>
                 ) : null}

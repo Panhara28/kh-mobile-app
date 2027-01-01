@@ -2,6 +2,7 @@
  * kh-pos web's "Default" receipt (kh-pos-v2/apps/web/src/components/gui/pos/print/default-print.tsx), the same layout,
  * text and sums, built as HTML for the network printer.
  */
+import { dishTitle } from '../menu';
 import moment from 'moment-timezone';
 
 import {
@@ -138,7 +139,7 @@ export function defaultReceiptHtml(order: TemplateOrder, ctx: TemplateContext, i
         // the name on its own line across the paper, its figures on the line under it (a narrow Item column
         // wrapped the names a word a line)
         `<tr class="border_x item-name"><td colspan="5" style="${style({ textAlign: 'start', paddingBottom: 0 })}"><div style="${style({ whiteSpace: 'normal', wordBreak: 'break-word', overflowWrap: 'anywhere', ...nameClamp(invoiceReceipt) })}">` +
-        `${promoLayout.inGroup.has(x.orderDetailId) ? '· ' : ''}${esc(`${x.title} `)}${seats}</div></td></tr>` +
+        `${promoLayout.inGroup.has(x.orderDetailId) ? '· ' : ''}${esc(`${dishTitle(x.title)} `)}${seats}</div></td></tr>` +
         `<tr class="border_x item-figures"><td></td>` +
         `<td style="${style({ textAlign: booking ? 'right' : 'center', ...cell0 })}">${booking ? Object.values(booking).reduce((a, r) => a + r.seats.length, 0) : qty}</td>` +
         `<td style="${style({ textAlign: 'left', ...cell0 })}">${esc(fmt(Number(x.price)))}</td>` +

@@ -23,11 +23,19 @@ export interface BoardRow {
   value: number;
 }
 
-/** The number inside a formatted amount: "$1,234.50" → 1234.5, "៛12,000" → 12000. Unreadable → 0. */
+/**
+ * The number inside a formatted amount: "$1,234.50" → 1234.5, "៛12,000" → 12000, "621.000៛" → 621000 (riel is sent
+ * with dots between thousands), "1.234,50" → 1234.5. Unreadable → 0.
+ */
 export function parseAmount(text: string | null | undefined): number {
   if (!text) return 0;
-  const cleaned = text.replace(/[^0-9.\-]/g, '');
-  const v = Number(cleaned);
+  let s = text.replace(/[^0-9.,\-]/g, '');
+  const dot = s.lastIndexOf('.');
+  const comma = s.lastIndexOf(',');
+  if (dot >= 0 && comma >= 0) s = dot > comma ? s.replace(/,/g, '') : s.replace(/\./g, '').replace(',', '.');
+  else if (comma >= 0) s = /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const v = Number(s);
   return Number.isFinite(v) ? v : 0;
 }
 

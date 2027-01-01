@@ -28,6 +28,7 @@ import { StaleBanner, SyncBadge } from '@/ui/sync-status';
 import { TabBar, TAB_BAR_SPACE } from '@/ui/tab-bar';
 import { Text } from '@/ui/text';
 import { colors, space } from '@/ui/theme';
+import { dishTitle } from '@/lib/menu';
 
 const BRAND_FROM = colors.brandFrom;
 
@@ -228,7 +229,7 @@ export default function HomeScreen() {
           <Text style={styles.cardTitle}>{t('home.topProducts')}</Text>
           {top.length > 0 ? (
             <BarList
-              rows={top.map((it) => ({ label: it.description, value: Number(it.total_amount) || 0, note: t('home.soldQty', { count: Math.round(Number(it.qty) || 0) }) }))}
+              rows={top.map((it) => ({ label: dishTitle(it.description), value: Number(it.total_amount) || 0, note: t('home.soldQty', { count: Math.round(Number(it.qty) || 0) }) }))}
               format={money}
             />
           ) : (

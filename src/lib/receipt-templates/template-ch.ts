@@ -2,6 +2,7 @@
  * kh-pos web's "Chhoun Hour" receipt (kh-pos-v2/apps/web/src/components/gui/pos/print/template-chhoun-hour.tsx),
  * the same layout, text and sums, built as HTML for the network printer.
  */
+import { dishTitle } from '../menu';
 import moment from 'moment-timezone';
 
 import {
@@ -73,7 +74,7 @@ export function templateChReceiptHtml(order: TemplateOrder, ctx: TemplateContext
         `<tr class="border_x" style="${style({ borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: 'black' })}">` +
         `<td style="${style({ ...rightLine, textAlign: 'center' })}">${i + 1}</td>` +
         `<td style="${style({ textAlign: 'start', ...rightLine, maxWidth: 150 })}"><div style="${style({ whiteSpace: 'normal', wordBreak: 'break-word', overflowWrap: 'anywhere', ...nameClamp(invoiceReceipt) })}">` +
-        `${promoLayout.inGroup.has(x.orderDetailId) ? '· ' : ''}${esc(x.title)}</div></td>` +
+        `${promoLayout.inGroup.has(x.orderDetailId) ? '· ' : ''}${esc(dishTitle(x.title))}</div></td>` +
         `<td style="${style({ textAlign: 'center', ...cell0, ...rightLine })}">${esc(x.qty)}</td>` +
         `<td style="${style({ textAlign: 'left', ...cell0, ...rightLine })}">$${Number(x.price || 0).toFixed(2)}</td>` +
         `<td style="${style({ textAlign: 'right', ...cell0 })}">$${Number(x.totalAmount || 0).toFixed(2)}</td></tr>` +

@@ -2,6 +2,7 @@
  * kh-pos web's "Template I" receipt (kh-pos-v2/apps/web/src/components/gui/pos/print/template-i-print.tsx), the same
  * layout, text and sums, built as HTML for the network printer. Like the web, it prints dollars and riel.
  */
+import { dishTitle } from '../menu';
 import moment from 'moment-timezone';
 
 import {
@@ -100,7 +101,7 @@ export function templateIReceiptHtml(order: TemplateOrder, ctx: TemplateContext,
         (start ? promotionHeaderHtml(start) : '') +
         `<tr class="border_x"><td>${i + 1}</td>` +
         `<td style="${style({ textAlign: 'start', maxWidth: 150 })}"><div style="${style({ whiteSpace: 'normal', wordBreak: 'break-word', overflowWrap: 'anywhere', ...nameClamp(invoiceReceipt) })}">` +
-        `${promoLayout.inGroup.has(x.orderDetailId) ? '· ' : ''}${esc(x.title)}</div></td>` +
+        `${promoLayout.inGroup.has(x.orderDetailId) ? '· ' : ''}${esc(dishTitle(x.title))}</div></td>` +
         `<td style="${style({ textAlign: 'center', ...cell0 })}">${qty}</td>` +
         `<td style="${style({ textAlign: 'left', ...cell0 })}">$${priceAfterModifier.toFixed(2)}</td>` +
         `<td style="${style({ textAlign: 'right', ...cell0 })}">$${Number(itemTotal).toFixed(2)}</td></tr>` +

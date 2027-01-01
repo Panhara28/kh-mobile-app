@@ -1,10 +1,11 @@
+import { useBranch } from '@/lib/use-branch';
 import { printReceipt } from '@/lib/print';
 import { useTranslation } from 'react-i18next';
 import { Alert, Modal, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { Text } from '@/ui/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Shift } from '@/lib/api';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, type CurrencyCode } from '@/lib/money';
 import { cardSlips, durationText, receiptOf, shiftDateTime, shiftLines, shiftReceiptHtml, shiftReceiptText, variance, type ShiftLabels } from '@/lib/shift';
 import { Badge, Button, Card } from '../components';
 import { colors, font, radius, space } from '../theme';
@@ -32,8 +33,8 @@ export function useShiftLabels(): ShiftLabels {
 }
 
 /** Print (system print dialog) or share the handover receipt of a shift. */
-export async function printShift(shift: Shift, labels: ShiftLabels, failed: string) {
-  const lines = shiftLines(shift, (v) => formatMoney(v, 'USD'), (v) => formatMoney(v, 'KHR'), labels);
+export async function printShift(shift: Shift, labels: ShiftLabels, failed: string, currency: CurrencyCode) {
+  const lines = shiftLines(shift, (v) => formatMoney(v, 'USD'), (v) => formatMoney(v, 'KHR'), labels, (v) => formatMoney(v, currency));
   try {
     await printReceipt(shiftReceiptHtml(labels.title, lines));
   } catch (e) {
@@ -41,8 +42,8 @@ export async function printShift(shift: Shift, labels: ShiftLabels, failed: stri
   }
 }
 
-export async function shareShift(shift: Shift, labels: ShiftLabels) {
-  const lines = shiftLines(shift, (v) => formatMoney(v, 'USD'), (v) => formatMoney(v, 'KHR'), labels);
+export async function shareShift(shift: Shift, labels: ShiftLabels, currency: CurrencyCode) {
+  const lines = shiftLines(shift, (v) => formatMoney(v, 'USD'), (v) => formatMoney(v, 'KHR'), labels, (v) => formatMoney(v, currency));
   try {
     await Share.share({ message: shiftReceiptText(labels.title, lines) });
   } catch {
@@ -59,6 +60,8 @@ export function ShiftDetail({ shift, onClose }: { shift: Shift; onClose: () => v
   const isOpen = shift.status === 'OPEN';
   const v = variance(shift);
   const usd = (n: number | string | null | undefined) => formatMoney(n ?? 0, 'USD');
+  const { currency } = useBranch();
+  const money = (n: number | string | null | undefined) => formatMoney(n ?? 0, currency);
   const khr = (n: number | string | null | undefined) => formatMoney(n ?? 0, 'KHR');
   const methods = Object.entries(r?.amountByMethod ?? {});
   const tone = (n: number) => (n < 0 ? colors.destructive : n > 0 ? colors.warning : colors.foreground);
@@ -131,10 +134,10 @@ export function ShiftDetail({ shift, onClose }: { shift: Shift; onClose: () => v
           {r ? (
             <Card style={styles.card}>
               <Text style={styles.section}>{t('shift.statistics')}</Text>
-              <Line label={t('shift.totalSales')} value={usd(r.sales)} color={colors.success} bold />
-              <Line label={t('shift.returns')} value={usd(r.amountReturned)} color={colors.destructive} bold />
+              <Line label={t('shift.totalSales')} value={money(r.sales)} color={colors.success} bold />
+              <Line label={t('shift.returns')} value={money(r.amountReturned)} color={colors.destructive} bold />
               <Line label={t('shift.totalCustomers')} value={String(Number(r.totalCustomer || 0))} />
-              <Line label={t('shift.avgSpending')} value={usd(r.avgCustomer)} />
+              <Line label={t('shift.avgSpending')} value={money(r.avgCustomer)} />
               <Text style={styles.sub}>{t('shift.otherStats')}</Text>
               <Line label={t('shift.bills')} value={String(r.orders || 0)} />
               <Line label={t('shift.cardSlips')} value={String(cardSlips(r))} />
@@ -143,8 +146,8 @@ export function ShiftDetail({ shift, onClose }: { shift: Shift; onClose: () => v
         </ScrollView>
         <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
           <Button title={t('common.close')} variant="outline" onPress={onClose} style={styles.flex} />
-          <Button title={t('shift.share')} variant="outline" onPress={() => void shareShift(shift, labels)} style={styles.flex} />
-          <Button title={t('shift.print')} onPress={() => void printShift(shift, labels, t('receipt.printFailed'))} style={styles.flex} />
+          <Button title={t('shift.share')} variant="outline" onPress={() => void shareShift(shift, labels, currency)} style={styles.flex} />
+          <Button title={t('shift.print')} onPress={() => void printShift(shift, labels, t('receipt.printFailed'), currency)} style={styles.flex} />
         </View>
       </View>
     </Modal>

@@ -45,6 +45,7 @@ import { ScreenHeader } from '@/ui/screen-header';
 import { EmptyState, ErrorState, LoadingState } from '@/ui/states';
 import { StaleBanner } from '@/ui/sync-status';
 import { colors, font, radius, space } from '@/ui/theme';
+import { dishTitle } from '@/lib/menu';
 
 /**
  * One report like its kh-pos web page, for a day or a range of days (or the situation now for
@@ -283,7 +284,7 @@ function SoldItems({ range }: { range: DateRange }) {
             </View>
             <Section title={`${t('reports.itemBreakdown')} · ${t('reports.itemCount', { count: items.length })}`}>
               {items.map((it, i) => (
-                <Row key={i} label={`${i + 1}. ${it.description}`} value={money(it.total_amount)} note={`${t('reports.qtyShort')} ${Number(it.qty).toLocaleString()}`} />
+                <Row key={i} label={`${i + 1}. ${dishTitle(it.description)}`} value={money(it.total_amount)} note={`${t('reports.qtyShort')} ${Number(it.qty).toLocaleString()}`} />
               ))}
               <Row label={t('reports.grandTotal')} value={money(sum.totalRevenue)} note={`${t('reports.qtyShort')} ${sum.totalQty.toLocaleString()}`} bold />
             </Section>

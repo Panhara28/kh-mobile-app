@@ -10,6 +10,10 @@ describe('reading formatted amounts', () => {
     expect(parseAmount('')).toBe(0);
     expect(parseAmount(null)).toBe(0);
     expect(parseAmount('n/a')).toBe(0);
+    expect(parseAmount('621.000៛')).toBe(621000);
+    expect(parseAmount('1.234.500៛')).toBe(1234500);
+    expect(parseAmount('1.234,50 €')).toBe(1234.5);
+    expect(parseAmount('$12.50')).toBe(12.5);
   });
 });
 

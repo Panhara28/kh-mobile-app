@@ -111,6 +111,11 @@ export function receiptFromRetail(input: {
   };
 }
 
+const payer = (payments: PaymentRow[] | null | undefined) => {
+  const by = (payments ?? []).find((p) => p.createdBy)?.createdBy;
+  return by?.fullname || by?.username || null;
+};
+
 /** Receipt from kh-pos' copy of a finished order. */
 export function receiptFromDetail(d: OrderDetailResult, opts: { names: Map<string, ModifierItem>; methods: Map<string, string>; exchangeRate: number; currency: CurrencyCode }): Receipt {
   const info = d.orderInfo;
@@ -125,7 +130,8 @@ export function receiptFromDetail(d: OrderDetailResult, opts: { names: Map<strin
     orderId: info.orderId,
     invoiceNo: String(info.invoiceNo ?? ''),
     tableName: info.tableName ?? null,
-    cashier: info.createdBy?.fullname || info.createdBy?.username || null,
+    // the cashier is who took the payment; the order may have been opened by a waiter
+    cashier: payer(d.payments) || info.createdBy?.fullname || info.createdBy?.username || null,
     paidAt: info.paidAt ?? null,
     guests: info.customer ?? null,
     lines: linesOf(d.orderDetail, opts.names),

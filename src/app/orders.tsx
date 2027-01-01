@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { DateRange } from '@/lib/dates';
 import { rangeFor } from '@/lib/dates';
 import { can } from '@/lib/line';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, type CurrencyCode } from '@/lib/money';
 import { useOffline } from '@/lib/offline/provider';
 import { useRecordWriter } from '@/lib/offline/use-record';
 import { hasActiveFilters, itemCount, LIST_STATUSES, orderActions, orderWhen, searchFilter, servedTypeKey, summarize, SUMMARY_LIMIT, whoFor, type OrderFilter, type OrderRow, type OrderStatus, type SearchType } from '@/lib/orders';
@@ -291,7 +291,7 @@ export default function OrdersScreen() {
               </View>
             </View>
           }
-          renderItem={({ item }) => <OrderCard order={item} busy={busyId === item.orderId} onPrint={() => print(item)} onView={() => view(item)} onOpen={() => item.tableNumber && router.push({ pathname: '/table/[id]', params: { id: item.tableNumber } })} onReverse={() => reverse(item)} />}
+          renderItem={({ item }) => <OrderCard order={item} currency={currency} busy={busyId === item.orderId} onPrint={() => print(item)} onView={() => view(item)} onOpen={() => item.tableNumber && router.push({ pathname: '/table/[id]', params: { id: item.tableNumber } })} onReverse={() => reverse(item)} />}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
           onEndReached={() => void more()}
           onEndReachedThreshold={0.5}
@@ -320,9 +320,8 @@ function SumCard({ label, value, hint, color, small }: { label: string; value: s
   );
 }
 
-function OrderCard({ order, busy, onPrint, onView, onOpen, onReverse }: { order: OrderRow; busy: boolean; onPrint: () => void; onView: () => void; onOpen: () => void; onReverse: () => void }) {
+function OrderCard({ order, currency, busy, onPrint, onView, onOpen, onReverse }: { order: OrderRow; currency: CurrencyCode; busy: boolean; onPrint: () => void; onView: () => void; onOpen: () => void; onReverse: () => void }) {
   const { t } = useTranslation();
-  const { currency } = useBranch();
   const when = dateAndTime(orderWhen(order));
   const who = whoFor(order);
   const actions = orderActions(order);

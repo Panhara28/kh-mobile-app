@@ -1,3 +1,4 @@
+import { dishTitle } from '@/lib/menu';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, ScrollView, Share, StyleSheet, View } from 'react-native';
@@ -226,7 +227,7 @@ export function SaleReportView({ range, full }: { range: DateRange; full: boolea
               {list.slice(0, shown).map((r, i) => (
                 <View key={i} style={[styles.tr, r.type === 'total' ? styles.totalRow : r.type === 'category' ? styles.catRow : null]}>
                   <Text style={[styles.td, { width: COLS[0].w }]}>{r.productCode || '-'}</Text>
-                  <Text style={[styles.td, { width: COLS[1].w }, r.type !== 'detail' && styles.bold]}>{r.name || (r.type === 'total' ? 'GRAND TOTAL' : '-')}</Text>
+                  <Text style={[styles.td, { width: COLS[1].w }, r.type !== 'detail' && styles.bold]}>{(r.type === 'detail' ? dishTitle(r.name) : r.name) || (r.type === 'total' ? 'GRAND TOTAL' : '-')}</Text>
                   {timed ? <Text style={[styles.td, { width: COLS[2].w }]}>{r.orderedAt || '-'}</Text> : null}
                   <Text style={[styles.td, styles.right, { width: COLS[3].w }]}>{fmt(r.totalQty)}</Text>
                   <Text style={[styles.td, styles.right, { width: COLS[4].w }]}>{fmt(r.supplyPrice)}</Text>

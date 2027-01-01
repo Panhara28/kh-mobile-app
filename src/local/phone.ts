@@ -2,6 +2,7 @@
  * kh-pos on this phone: opens the phone's own kh-pos database (the same schema as the kh-pos-v2 server, created on
  * first start) and answers the app's `/api/...` calls with the kh-pos-v2 code in core/. No server is needed.
  */
+import { asRollbackJournal } from './backup-file';
 import * as Crypto from 'expo-crypto';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as SQLite from 'expo-sqlite';
@@ -95,8 +96,11 @@ export const uploadsDir = () => `${FileSystem.documentDirectory}khpos-uploads/`;
 export async function exportPhoneBackup(folder = FileSystem.cacheDirectory ?? ''): Promise<string> {
   openPhoneDatabase();
   db!.execSync('PRAGMA wal_checkpoint(FULL);');
-  const bytes = await db!.serializeAsync();
-  const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
+  const bytes = asRollbackJournal(await db!.serializeAsync());
+  // the shop's own clock: people read the file name (20270101-171107), not the UTC time
+  const d = new Date();
+  const p2 = (v: number) => String(v).padStart(2, '0');
+  const stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
   await FileSystem.makeDirectoryAsync(folder, { intermediates: true }).catch(() => undefined);
   const uri = `${folder}kh-pos-backup-${stamp}.db`;
   await FileSystem.writeAsStringAsync(uri, Buffer.from(bytes).toString('base64'), { encoding: FileSystem.EncodingType.Base64 });
@@ -114,7 +118,7 @@ export async function restorePhoneBackup(fileUri: string): Promise<void> {
   const b64 = await FileSystem.readAsStringAsync(fileUri, { encoding: FileSystem.EncodingType.Base64 });
   let copy: SQLite.SQLiteDatabase;
   try {
-    copy = await SQLite.deserializeDatabaseAsync(new Uint8Array(Buffer.from(b64, 'base64')));
+    copy = await SQLite.deserializeDatabaseAsync(asRollbackJournal(new Uint8Array(Buffer.from(b64, 'base64'))));
   } catch {
     throw new NotABackupError('Not a database');
   }

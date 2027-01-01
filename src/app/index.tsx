@@ -15,12 +15,11 @@ import Animated, {
   type AnimatedKeyboardInfo,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 import { Eye, EyeOff, LockKeyhole, UserRound } from 'lucide-react-native';
 import { isLanguage, type Language } from '@/i18n';
 import { useConnection } from '@/lib/connection';
 import { useSession } from '@/lib/session';
-import { AuthInput, BrandBackdrop, LanguageSwitch, OutlineButton, PrimaryButton } from '@/ui/auth-kit';
+import { AuthInput, BrandBackdrop, LanguageSwitch, PrimaryButton } from '@/ui/auth-kit';
 import { errorKind } from '@/ui/states';
 import { Text, TextInput } from '@/ui/text';
 import { colors } from '@/ui/theme';
@@ -46,7 +45,7 @@ const LOGO_RATIO = 745 / 852;
  * The keyboard is followed frame by frame (Reanimated's keyboard height, which works on Android's
  * edge-to-edge screens where the window is no longer resized): the form rides up on top of it,
  * the big logo tucks away into a small one in the top bar, and while a field is focused only the
- * form shows (Google, the divider and the footer fade out). A wrong login buzzes the phone.
+ * form shows (the footer fades out). A wrong login buzzes the phone.
  * Signs in through kh-pos /api/auth/login.
  */
 export default function Login() {
@@ -170,11 +169,6 @@ export default function Login() {
     }
   }
 
-  function google() {
-    // Google sign-in needs the Google Cloud client ids and a kh-pos-v2 route (see docs/DECISIONS.md).
-    setFailure(t('login.googleNotReady'));
-  }
-
   const form = (
     <>
       <Animated.View layout={GLIDE} style={styles.heading}>
@@ -186,16 +180,6 @@ export default function Login() {
         )}
       </Animated.View>
 
-      {focused ? null : (
-        <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)} layout={GLIDE} style={styles.block}>
-          <OutlineButton testID="login-google" label={t('login.google')} icon={<GoogleMark />} onPress={google} />
-          <View style={styles.or}>
-            <View style={styles.orLine} />
-            <Text style={styles.orText}>{t('login.or')}</Text>
-            <View style={styles.orLine} />
-          </View>
-        </Animated.View>
-      )}
 
       <Animated.View layout={GLIDE} style={styles.block}>
         <AuthInput
@@ -355,29 +339,6 @@ function KeyboardSpacer({ keyboard }: { keyboard: AnimatedKeyboardInfo }) {
   return <Animated.View style={[styles.spacer, style]} />;
 }
 
-/** Google's multicolour "G". */
-function GoogleMark() {
-  return (
-    <Svg width={20} height={20} viewBox="0 0 48 48" accessibilityElementsHidden importantForAccessibility="no">
-      <Path
-        fill="#FFC107"
-        d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"
-      />
-      <Path
-        fill="#FF3D00"
-        d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"
-      />
-      <Path
-        fill="#4CAF50"
-        d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"
-      />
-      <Path
-        fill="#1976D2"
-        d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"
-      />
-    </Svg>
-  );
-}
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.brandFrom, experimental_backgroundImage: BRAND_GRADIENT },
@@ -421,9 +382,6 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 14, color: '#6b7183', lineHeight: 21 },
 
   block: { gap: 18 },
-  or: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  orLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: '#d9dde6' },
-  orText: { fontSize: 12, color: '#8a90a0', textTransform: 'uppercase', letterSpacing: 1 },
 
   eye: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   failure: {

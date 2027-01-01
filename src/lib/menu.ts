@@ -1,10 +1,21 @@
 import type { Category, MenuProduct } from './api';
 
+/** Variant names kh-pos gives a product with only one variant ("default" / "ns"): not worth showing. */
+const PLACEHOLDER_VARIANTS = new Set(['default', 'ns']);
+
 /** kh-pos menu rows are titled "Product (Variant)". */
 export function splitTitle(productTitle: string): { name: string; variant: string | null } {
   const m = /^(.*\S)\s*\(([^()]*)\)\s*$/.exec(productTitle.trim());
   if (!m) return { name: productTitle.trim(), variant: null };
-  return { name: m[1]!, variant: m[2]!.trim() || null };
+  const variant = m[2]!.trim();
+  return { name: m[1]!, variant: variant && !PLACEHOLDER_VARIANTS.has(variant.toLowerCase()) ? variant : null };
+}
+
+/** A dish name for people: "Product (Variant)" without a placeholder variant. */
+export function dishTitle(productTitle: string | null | undefined): string {
+  // Reports name it "Product - Variant".
+  const { name, variant } = splitTitle((productTitle ?? '').replace(/\s+-\s+(default|ns)\s*$/i, ''));
+  return variant ? `${name} (${variant})` : name;
 }
 
 /**

@@ -1,3 +1,4 @@
+import { useBranch } from '@/lib/use-branch';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -17,6 +18,7 @@ import { printShift, ShiftDetail, useShiftLabels } from './shift-detail';
  * of bills and the cash difference; View Details and Print are one tap away.
  */
 export function ShiftList({ reloadKey }: { reloadKey: number }) {
+  const { currency } = useBranch();
   const { t } = useTranslation();
   const { api, user } = useSession();
   const { data, state } = useOffline();
@@ -78,7 +80,7 @@ export function ShiftList({ reloadKey }: { reloadKey: number }) {
             <Line label={t('shift.openingCash')} value={`${formatMoney(Number(s.opened_cash_usd || 0), 'USD')} · ${formatMoney(Number(s.opened_cash_khr || 0), 'KHR')}`} />
             <Line label={t('shift.closingCash')} value={Number(s.closed_cash_usd) > 0 ? `${formatMoney(Number(s.closed_cash_usd), 'USD')} · ${formatMoney(Number(s.closed_cash_khr || 0), 'KHR')}` : '--'} />
             <Line label={t('shift.actualCash')} value={Number(s.actual_cash_usd || 0) > 0 ? `${formatMoney(Number(s.actual_cash_usd), 'USD')} · ${formatMoney(Number(s.actual_cash_khr || 0), 'KHR')}` : '--'} />
-            <Line label={t('shift.totalSale')} value={`${formatMoney(Number(r?.sales || 0), 'USD')} (${t('shift.qtyBills', { count: r?.orders ?? 0 })})`} />
+            <Line label={t('shift.totalSale')} value={`${formatMoney(Number(r?.sales || 0), currency)} (${t('shift.qtyBills', { count: r?.orders ?? 0 })})`} />
             <Line
               label={t('shift.difference')}
               value={closed ? `${diffUsd > 0 ? '+' : ''}${formatMoney(diffUsd, 'USD')} · ${diffKhr > 0 ? '+' : ''}${formatMoney(diffKhr, 'KHR')}` : '--'}
@@ -86,7 +88,7 @@ export function ShiftList({ reloadKey }: { reloadKey: number }) {
             />
             <View style={styles.row}>
               <Button title={t('shift.viewDetails')} variant="outline" size="sm" onPress={() => setOpen(s)} />
-              <Button title={t('shift.print')} variant="outline" size="sm" onPress={() => void printShift(s, labels, t('receipt.printFailed'))} />
+              <Button title={t('shift.print')} variant="outline" size="sm" onPress={() => void printShift(s, labels, t('receipt.printFailed'), currency)} />
             </View>
           </Card>
         );

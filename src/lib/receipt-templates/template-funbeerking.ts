@@ -2,6 +2,7 @@
  * kh-pos web's "Funbeerking" receipt (kh-pos-v2/apps/web/src/components/gui/pos/print/template-funbeerking.tsx), the
  * same layout, text and sums, built as HTML for the network printer.
  */
+import { dishTitle } from '../menu';
 import moment from 'moment-timezone';
 
 import {
@@ -140,7 +141,7 @@ export function templateFunbeerkingReceiptHtml(order: TemplateOrder, ctx: Templa
       return (
         (start ? promotionHeaderHtml(start) : '') +
         `<tr class="border_x"><td style="text-align:start"><div style="${style({ whiteSpace: 'normal', wordBreak: 'break-word', overflowWrap: 'anywhere', ...nameClamp(invoiceReceipt) })}">` +
-        `${promoLayout.inGroup.has(x.orderDetailId) ? '· ' : ''}${esc(x.title)}</div></td>` +
+        `${promoLayout.inGroup.has(x.orderDetailId) ? '· ' : ''}${esc(dishTitle(x.title))}</div></td>` +
         `<td style="${style({ textAlign: booking ? 'right' : 'center', ...cell0 })}">${qtyCell}</td>` +
         `<td style="${style({ textAlign: 'left', ...cell0 })}">${esc(fmt(Number(x.price)))}</td>` +
         `<td style="${style({ textAlign: 'left', ...cell0 })}">${esc(discount)}</td>` +

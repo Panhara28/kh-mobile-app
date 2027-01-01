@@ -141,7 +141,8 @@ export interface ShiftLabels {
 }
 
 /** The handover receipt of a shift: cash in both currencies, payments per method, sales and returns. */
-export function shiftLines(shift: Shift, usd: (v: number) => string, khr: (v: number) => string, l: ShiftLabels): ShiftLine[] {
+/** `sales` formats sales and returns, which are in the store's currency (the cash lines are USD and KHR). */
+export function shiftLines(shift: Shift, usd: (v: number) => string, khr: (v: number) => string, l: ShiftLabels, sales: (v: number) => string = usd): ShiftLine[] {
   const r = receiptOf(shift);
   const out: ShiftLine[] = [
     { label: l.openedBy, value: shift.opened_by?.fullname || shift.opened_by?.username || '-' },
@@ -161,8 +162,8 @@ export function shiftLines(shift: Shift, usd: (v: number) => string, khr: (v: nu
   if (r) {
     out.push({ label: l.paymentMethod, value: String(r.payments ?? 0), heading: true });
     for (const [m, v] of Object.entries(r.amountByMethod ?? {})) out.push({ label: `${m} (${num(v.qty)})`, value: `${usd(num(v.usd))} · ${khr(num(v.khr))}` });
-    out.push({ label: l.sales, value: usd(num(r.sales)), bold: true });
-    out.push({ label: l.returns, value: usd(num(r.amountReturned)) });
+    out.push({ label: l.sales, value: sales(num(r.sales)), bold: true });
+    out.push({ label: l.returns, value: sales(num(r.amountReturned)) });
     out.push({ label: l.bills, value: String(r.orders ?? 0) });
     out.push({ label: l.customers, value: String(r.totalCustomer ?? 0) });
   }

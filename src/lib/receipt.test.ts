@@ -68,6 +68,14 @@ describe('receipt', () => {
     expect(r.payments[0]).toEqual({ method: 'Cash', currency: 'KHR', amount: 20000, amountUsd: 5 });
   });
 
+  it('names the cashier who took the payment, not the waiter who opened the order', () => {
+    const r = receiptFromDetail(
+      { orderInfo: { orderId: 'o1', invoiceNo: 7, totalAmount: '5', createdBy: { fullname: 'Dara' } }, orderDetail: [paid], payments: [{ paymentMethod: 'cash', amount: '5', currency: 'USD', amountUsd: '5', createdBy: { fullname: 'Sreymom' } }] },
+      { names, methods, exchangeRate: 4000, currency: 'USD' },
+    );
+    expect(r.cashier).toBe('Sreymom');
+  });
+
   it('prints as text and as a page, with the offline note when it applies', () => {
     const r = base();
     const text = receiptText(r, labels);

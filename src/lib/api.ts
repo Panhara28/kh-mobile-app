@@ -194,6 +194,8 @@ export interface PaymentRow {
   amountUsd?: number | string;
   exchangeRate?: number | string;
   used?: number | string;
+  /** Who took the payment (the cashier). */
+  createdBy?: { fullname?: string | null; username?: string | null } | null;
 }
 
 /** One payment line sent when checking out. Numbers, as kh-pos's schema wants. */

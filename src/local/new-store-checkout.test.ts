@@ -2,6 +2,7 @@
  * A new restaurant as the owner sets it up on the main tablet (register, menu import, tables, shift), then an order
  * paid at the table: in dollars, in riel, and in a riel store.
  */
+import { dishTitle } from '../lib/menu';
 import { KhPosApi } from '../lib/api';
 import { addToTable } from '../lib/order';
 import { setPaymentAmount, toCheckoutPayments } from '../lib/payment';
@@ -95,7 +96,9 @@ it('the printed receipt is kh-pos web\'s invoice template, from the paid order',
   expect(page).toContain('body{padding:0 4px}');
   expect(page).toContain('class="receipt-head"');
   for (const label of ['វិក្កយបត្រ', 'Invoice No', 'Cashier', 'Grand Total', 'Received Total', 'Change', 'Thanks, Please come again!', 'Payment Method:']) expect(page).toContain(label);
-  for (const title of titles) expect(page).toContain(title.replace(/&/g, '&amp;').replace(/</g, '&lt;'));
+  // dish names without a placeholder variant ("(default)")
+  for (const title of titles) expect(page).toContain(dishTitle(title).replace(/&/g, '&amp;').replace(/</g, '&lt;'));
+  expect(page).not.toContain('(default)');
   expect(page).toContain(money);
   expect(page).not.toContain('Not Paid');
   expect(page).not.toContain('undefined');
