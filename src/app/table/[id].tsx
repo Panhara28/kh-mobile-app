@@ -155,12 +155,19 @@ export default function TableScreen() {
     }
   }, [data, id]);
 
-  // Reload when the screen is shown, when changes were sent to kh-pos, or when kh-pos is back.
+  // Reload when the screen is shown, when something was saved (here, on another device: live sync), or when kh-pos
+  // is back. Not while taps are still being saved: the reload after the last save brings everything, and one in
+  // between would show a dish both as saved and as still being saved.
   const { syncVersion, online } = state;
+  const savingRef = useRef(false);
+  savingRef.current = ahead.length > 0;
   useFocusEffect(
     useCallback(() => {
-      void load();
-      const h = setInterval(() => void load(), REFRESH_MS);
+      const reload = () => {
+        if (!savingRef.current) void load();
+      };
+      reload();
+      const h = setInterval(reload, REFRESH_MS);
       return () => clearInterval(h);
     // syncVersion and online are triggers: reload when changes were sent or kh-pos came back
     // eslint-disable-next-line react-hooks/exhaustive-deps

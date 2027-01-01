@@ -120,6 +120,7 @@ export default function AccessibilityScreen() {
                         Alert.alert(t('acc.removed', { name: resourceLabel(resource) }));
                       }}
                       onAdd={(resource) => edit(role, addResource(current(role), resource))}
+                      onSetAll={(next) => edit(role, next)}
                     />
                     {changed ? (
                       <View style={styles.actions}>
@@ -152,6 +153,7 @@ export default function AccessibilityScreen() {
                     onToggle={(resource, action, enabled) => setAdding({ ...adding, permissions: togglePermission(adding.permissions, resource, action, enabled) })}
                     onRemove={(resource) => setAdding({ ...adding, permissions: removeResource(adding.permissions, resource) })}
                     onAdd={(resource) => setAdding({ ...adding, permissions: addResource(adding.permissions, resource) })}
+                    onSetAll={(next) => setAdding({ ...adding, permissions: next })}
                   />
                 </>
               ) : null}

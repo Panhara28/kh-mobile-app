@@ -81,6 +81,19 @@ export function addResource(p: Permissions, resource: string): Permissions {
   return resource && !p[resource] ? { ...p, [resource]: [...ACTIONS] } : p;
 }
 
+/** Select all: every resource (and any the role already has) with every action on. */
+export function selectAll(p: Permissions): Permissions {
+  const out: Permissions = {};
+  for (const r of new Set([...RESOURCES, ...Object.keys(p)])) out[r] = [...ACTIONS];
+  return out;
+}
+
+/** Remove all: the role has no resources left. */
+export const removeAll = (): Permissions => ({});
+
+/** Every resource with every action is on. */
+export const hasAll = (p: Permissions): boolean => RESOURCES.every((r) => ACTIONS.every((a) => (p[r] ?? []).includes(a)));
+
 /** Resources not yet on the role, A to Z. */
 export const availableResources = (p: Permissions): string[] => [...RESOURCES].filter((r) => !p[r]).sort((a, b) => a.localeCompare(b));
 

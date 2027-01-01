@@ -1,4 +1,7 @@
 import {
+  hasAll,
+  removeAll,
+  selectAll,
   ACTIONS,
   RESOURCES,
   addResource,
@@ -77,5 +80,19 @@ describe('role requests', () => {
   it('builds the bodies of POST and PUT /api/user/role', () => {
     expect(createRoleBody(' Waiter ', { pos: ['read'] })).toEqual({ role: 'Waiter', permissions: '{"pos":"read"}' });
     expect(updateRoleBody({ id: 'r1', role: 'Cashier', permissions: {} }, { pos: ['create', 'read'] })).toEqual({ id: 'r1', role: 'Cashier', permissions: '{"pos":"create,read"}' });
+  });
+});
+
+describe('select all / remove all', () => {
+  it('select all turns every action on for every resource, keeping ones already there', () => {
+    const next = selectAll({ custom: ['read'], order: ['read'] });
+    for (const r of RESOURCES) expect(next[r]).toEqual(ACTIONS);
+    expect(next.custom).toEqual(ACTIONS);
+    expect(hasAll(next)).toBe(true);
+    expect(hasAll({ order: ['read'] })).toBe(false);
+  });
+  it('remove all leaves no resources', () => {
+    expect(removeAll()).toEqual({});
+    expect(serializePermissions(removeAll())).toBe('{}');
   });
 });

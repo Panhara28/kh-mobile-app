@@ -2096,7 +2096,9 @@
     "desc_customer": "Manage customer information and relationships",
     "desc_supplier": "Handle supplier data and purchase orders",
     "desc_accessibility": "Configure accessibility and permission settings",
-    "desc_order-preparation": "Control order preparation status updates (pending, cooking, served)"
+    "desc_order-preparation": "Control order preparation status updates (pending, cooking, served)",
+    "selectAll": "Select all",
+    "removeAll": "Remove all"
   },
   "qr": {
     "short": "QR",

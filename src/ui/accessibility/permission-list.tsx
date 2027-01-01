@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Switch, View } from 'react-native';
 import { Text } from '@/ui/text';
-import { ACTIONS, availableResources, isEnabled, resourceLabel, type Permissions } from '@/lib/accessibility';
+import { ACTIONS, availableResources, hasAll, isEnabled, removeAll, resourceLabel, selectAll, type Permissions } from '@/lib/accessibility';
 import { Button, Chip } from '@/ui/components';
 import { colors, font, radius, space } from '@/ui/theme';
 
@@ -17,6 +17,7 @@ export function PermissionList({
   onToggle,
   onRemove,
   onAdd,
+  onSetAll,
 }: {
   permissions: Permissions;
   canUpdate: boolean;
@@ -25,6 +26,8 @@ export function PermissionList({
   onToggle: (resource: string, action: (typeof ACTIONS)[number], enabled: boolean) => void;
   onRemove: (resource: string) => void;
   onAdd: (resource: string) => void;
+  /** Select all / Remove all: the role's permissions replaced at once. */
+  onSetAll?: (next: Permissions) => void;
 }) {
   const { t } = useTranslation();
   const entries = Object.entries(permissions).sort(([a], [b]) => a.localeCompare(b));
@@ -32,6 +35,26 @@ export function PermissionList({
 
   return (
     <View style={styles.list}>
+      {onSetAll ? (
+        <View style={styles.bulk}>
+          <Button
+            title={`☑ ${t('acc.selectAll')}`}
+            variant="outline"
+            size="sm"
+            style={styles.flex}
+            disabled={!canAdd || !canUpdate || hasAll(permissions)}
+            onPress={() => onSetAll(selectAll(permissions))}
+          />
+          <Button
+            title={`☐ ${t('acc.removeAll')}`}
+            variant="outline"
+            size="sm"
+            style={styles.flex}
+            disabled={!canDelete || entries.length === 0}
+            onPress={() => onSetAll(removeAll())}
+          />
+        </View>
+      ) : null}
       {entries.length === 0 ? (
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>{t('acc.noPermissions')}</Text>
@@ -73,6 +96,7 @@ export function PermissionList({
 const styles = StyleSheet.create({
   list: { gap: space.md },
   flex: { flex: 1 },
+  bulk: { flexDirection: 'row', gap: space.sm },
   empty: { alignItems: 'center', gap: space.xs, padding: space.lg },
   emptyTitle: { fontSize: font.body, fontWeight: '700', color: colors.foreground },
   section: { gap: space.xs, padding: space.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.page },

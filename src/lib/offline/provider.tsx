@@ -1,3 +1,4 @@
+import { startLiveSync } from '@/lib/live-sync';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState, Image } from 'react-native';
 import { useSession } from '../session';
@@ -79,6 +80,12 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     return () => data.setOnMenuSaved(null);
   }, [data, api]);
   const state = useSyncExternalStore(engine?.subscribe ?? noopSubscribe, engine?.getState ?? getEmpty);
+
+  // Live sync: what another device saves shows here within a couple of seconds (lib/live-sync.ts).
+  useEffect(() => {
+    if (!engine || !uid) return;
+    return startLiveSync({ api, onChange: () => engine.notifyRemoteChange() });
+  }, [api, engine, uid]);
 
   // Check for kh-pos and send waiting changes while signed in.
   useEffect(() => {

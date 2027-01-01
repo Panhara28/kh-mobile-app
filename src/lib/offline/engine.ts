@@ -310,6 +310,11 @@ export class SyncEngine {
 
   // ---- replay ----
 
+  /** Something changed elsewhere (another device, lib/live-sync.ts): screens read their data again. */
+  notifyRemoteChange(): void {
+    this.update({ syncVersion: this.state.syncVersion + 1 });
+  }
+
   flush(): Promise<void> {
     if (!this.flushing) {
       this.flushing = this.doFlush().finally(() => {

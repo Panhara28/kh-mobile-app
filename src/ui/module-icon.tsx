@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import {
   Archive,
+  TabletSmartphone,
   ArrowLeftRight,
   BadgeDollarSign,
   Ban,
@@ -48,6 +49,7 @@ import {
  * Kept out of lib/modules.ts so the module list stays plain data for the tests.
  */
 const MODULE_ICONS: Record<string, LucideIcon> = {
+  devices: TabletSmartphone,
   tables: UtensilsCrossed,
   retail: ShoppingCart,
   orders: ReceiptText,

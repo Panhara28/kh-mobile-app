@@ -85,10 +85,33 @@ export function setPhoneRoute(method: string, path: string, fn: PhoneRoute) {
 
 let queue: Promise<unknown> = Promise.resolve();
 
+/**
+ * Live sync: every change saved here (this device's or a paired device's: they all come through localFetch) moves
+ * this counter. GET /api/local/changes answers it at once, without waiting in the queue, and the devices reload what
+ * they show when it moves (lib/live-sync.ts). `boot` tells them the main device was restarted (the count starts again).
+ */
+let changes = 0;
+const boot = Math.random().toString(36).slice(2, 10);
+export const CHANGES_PATH = '/api/local/changes';
+export const changeToken = () => `${boot}:${changes}`;
+const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
 /** `fetch` for kh-pos on the phone. Only `/api/...` paths exist; the origin is ignored. */
 export function localFetch(input: string, init: { method?: string; headers?: Record<string, string>; body?: string | null } = {}): Promise<LocalResponse> {
+  const method = (init.method ?? 'GET').toUpperCase();
+  if (method === 'GET' && new URL(input, LOCAL_ORIGIN).pathname === CHANGES_PATH) {
+    return Promise.resolve(answer(200, JSON.stringify({ success: true, result: changeToken() })));
+  }
   const run = queue.then(() => handle(input, init));
   queue = run.catch(() => undefined);
+  if (!READS.has(method)) {
+    void run.then(
+      (r) => {
+        if (r.ok) changes++;
+      },
+      () => undefined,
+    );
+  }
   return run;
 }
 
@@ -119,9 +142,12 @@ async function handle(input: string, init: { method?: string; headers?: Record<s
   const handler = mod?.[hit.route.exp];
   if (typeof handler !== 'function') return answer(405, JSON.stringify({ success: false, error: 'Method not allowed' }));
 
+  // kh-pos reads a JSON body whenever Content-Type says JSON; with no body that throws, so drop the header then.
+  const headers = { ...(init.headers ?? {}) };
+  if (!init.body?.trim()) for (const k of Object.keys(headers)) if (k.toLowerCase() === 'content-type') delete headers[k];
   const req = new NextRequest(`${LOCAL_ORIGIN}${url.pathname}${url.search}`, {
     method,
-    headers: init.headers ?? {},
+    headers,
     body: init.body ?? undefined,
     routeParams: hit.params,
   });
