@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import type { Setting } from '@/lib/api';
 import { useOffline } from '@/lib/offline/provider';
-import { printPages, receiptPrinterIn } from '@/lib/print-invoice';
+import { printableImage, printPages, receiptPrinterIn } from '@/lib/print-invoice';
 import { invoicePreviewHtml, sampleInvoicePages } from '@/lib/receipt-templates/preview';
 import { useSession } from '@/lib/session';
 import { pickSetting } from '@/lib/settings';
@@ -41,6 +41,19 @@ export function InvoicePreview({ value }: { value: string }) {
     return () => clearTimeout(h);
   }, [value]);
 
+  // the shop's QR code, put in the page (the preview and the printer can't open the phone's files)
+  const qrSetting = pickSetting(settings, 'QR_CODE', warehouseId);
+  const [qrRead, setQrRead] = useState<{ from: string; image: string | null } | null>(null);
+  useEffect(() => {
+    if (!qrSetting) return;
+    let live = true;
+    void printableImage(qrSetting).then((image) => live && setQrRead({ from: qrSetting, image }));
+    return () => {
+      live = false;
+    };
+  }, [qrSetting]);
+  const qrImage = qrSetting && qrRead?.from === qrSetting ? qrRead.image : null;
+
   const ctx = useMemo(() => {
     const get = (option: string) => pickSetting(settings, option, warehouseId);
     return {
@@ -48,8 +61,9 @@ export function InvoicePreview({ value }: { value: string }) {
       currencyCode: get('CURRENCY') === 'KHR' ? 'KHR' : 'USD',
       userFullname: user?.fullname ?? null,
       warehouseName: user?.warehouse?.name ?? null,
+      qrImage,
     };
-  }, [settings, warehouseId, user]);
+  }, [settings, warehouseId, user, qrImage]);
   const html = useMemo(() => invoicePreviewHtml(shown, ctx), [shown, ctx]);
 
   // Print test: the sample invoice, as edited, on the receipt printer (or the print dialog when there is none)

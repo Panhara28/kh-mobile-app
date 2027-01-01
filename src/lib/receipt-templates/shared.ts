@@ -60,6 +60,8 @@ export interface TemplateContext {
   warehouseName?: string | null;
   warehouseAddress?: string | null;
   warehousePhone?: string | null;
+  /** The QR code picture (Settings → QR Code) as the printer can load it (a data: address); else the setting's. */
+  qrImage?: string | null;
 }
 
 export const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

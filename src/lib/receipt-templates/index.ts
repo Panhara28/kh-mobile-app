@@ -6,7 +6,7 @@
  */
 import { defaultReceiptHtml } from './default';
 import { PRINTING_CSS } from './printing-css';
-import type { TemplateContext, TemplateOrder } from './shared';
+import { esc, setting, type TemplateContext, type TemplateOrder } from './shared';
 import { templateChReceiptHtml } from './template-ch';
 import { templateFunbeerkingReceiptHtml } from './template-funbeerking';
 import { templateIReceiptHtml } from './template-i';
@@ -25,7 +25,18 @@ const SAFE_PRINTABLE_WIDTH_MM: Record<string, number> = { '80mm': 70, '78mm': 68
 
 /** The receipt body of one copy in the template INVOICE_RECEIPT names. */
 export function invoiceBodyHtml(order: TemplateOrder, ctx: TemplateContext): string {
-  return TEMPLATES[templateName(ctx)](order, ctx);
+  return TEMPLATES[templateName(ctx)](order, ctx) + qrFooterHtml(ctx);
+}
+
+/** The lines printed under the QR code. */
+export const QR_CAPTION = 'https://bongit.io';
+export const QR_POWERED_BY = 'Powered by BongIT';
+
+/** The shop's QR code (Settings → QR Code), in the middle under the receipt's footer, in every template. */
+export function qrFooterHtml(ctx: TemplateContext): string {
+  const src = (ctx.qrImage ?? setting(ctx, 'QR_CODE') ?? '').trim();
+  if (!src) return '';
+  return `<div class="receipt-qr"><img src="${esc(src)}" alt=""/><div class="receipt-qr-caption">${esc(QR_CAPTION)}</div><div class="receipt-qr-powered">${esc(QR_POWERED_BY)}</div></div>`;
 }
 
 /** The template INVOICE_RECEIPT names; an unknown one is the Default. */
@@ -72,7 +83,12 @@ const THERMAL_CSS =
   '.tpl-template-i .print_table,.tpl-template-ch .print_table{font-size:9.5pt!important}' +
   // the shop's name and "Invoice" in the middle of the paper
   '.receipt-head{width:100%;text-align:center}.receipt-head > div{justify-content:center!important;text-align:center}' +
-  '.receipt-head div{text-align:center!important}';
+  '.receipt-head div{text-align:center!important}' +
+  // the QR code: centred, about a third of the paper wide, with the web address under it
+  '.receipt-qr{width:100%;text-align:center;padding:2px 0 10px}' +
+  '.receipt-qr img{display:inline-block;width:96px;height:96px;object-fit:contain;image-rendering:pixelated}' +
+  '.receipt-qr-caption{font-size:9pt;font-weight:600;margin-top:2px}' +
+  '.receipt-qr-powered{font-size:8pt;margin-top:1px}';
 
 /**
  * The riel sign is drawn much smaller than the digits next to it (it hardly showed on paper): printed larger and bold.

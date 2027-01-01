@@ -113,10 +113,33 @@ it('the printed receipt is kh-pos web\'s invoice template, from the paid order',
   expect(ch).toContain(' R');
   const fb = invoicePages(order, ctx('template-funbeerking'))[0]!;
   for (const label of ['Time In', 'Time Out', 'Discount Total', 'Grand Total']) expect(fb).toContain(label);
+  // the title and the branch name, once each; once only when they are the same name
+  const named = (title: string, branch: string) => {
+    const c = ctx('template-funbeerking');
+    const settings = c.settings.map((s) => (s.option === 'INVOICE_RECEIPT' ? { ...s, value: s.value.split(',').map((v, n) => (n === 1 ? title : v)).join(',') } : s));
+    return invoicePages(order, { ...c, settings, warehouseName: branch })[0]!;
+  };
+  const count = (html: string, text: string) => html.split(text).length - 1;
+  expect(count(named('Kompot Restaurant', 'Kompot Restaurant'), 'Kompot Restaurant')).toBe(1);
+  expect(count(named('Kompot Restaurant', ' kompot  restaurant '), 'ompot')).toBe(1);
+  const both = named('Kompot Group', 'Kompot Riverside');
+  expect([count(both, 'Kompot Group'), count(both, 'Kompot Riverside')]).toEqual([1, 1]);
   for (const html of [i, ch, fb]) {
     expect(html).not.toContain('undefined');
     expect(html).not.toContain('NaN');
   }
+  // the shop's QR code, in the middle at the end of every template; none when it isn't set
+  const qr = 'data:image/png;base64,iVBORw0KGgo=';
+  for (const name of ['default', 'template-i', 'template-ch', 'template-funbeerking']) {
+    const withQr = invoicePages(order, { ...ctx(name), qrImage: qr })[0]!;
+    expect(withQr).toContain(`<div class="receipt-qr"><img src="${qr}" alt=""/><div class="receipt-qr-caption">https://bongit.io</div><div class="receipt-qr-powered">Powered by BongIT</div></div></body>`);
+    expect(invoicePages(order, ctx(name))[0]).not.toContain('<div class="receipt-qr">');
+    expect(invoicePages(order, ctx(name))[0]).not.toContain('<div class="receipt-qr-caption">');
+  }
+  expect(invoicePages(order, ctx('default'))[0]).toContain('.receipt-qr{width:100%;text-align:center');
+  // from the setting itself when no printable copy was made
+  const viaSetting = ctx('template-funbeerking');
+  expect(invoicePages(order, { ...viaSetting, settings: [...viaSetting.settings.filter((s) => s.option !== 'QR_CODE'), { option: 'QR_CODE', value: 'https://x/qr.png' }] })[0]).toContain('<img src="https://x/qr.png"');
   // an unknown template prints the Default one; "receipt count per checkout" copies
   expect(invoicePages(order, ctx('gone'))[0]).toContain('Grand Total');
   expect(invoicePages(order, ctx('default', '2'))).toHaveLength(2);

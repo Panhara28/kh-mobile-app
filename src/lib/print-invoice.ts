@@ -28,12 +28,14 @@ export const receiptPrinterIn = (settings: Rows, warehouseId: string): ServerPri
 /** The pages of an order's invoice as kh-pos has the order now. `bill`: before payment, one copy. */
 export async function invoicePagesOf(job: InvoiceJob, orderId: string, bill: boolean): Promise<string[]> {
   const order = (await job.api.orderDetail(orderId)) as unknown as TemplateOrder;
-  const settings = ['INVOICE_RECEIPT', 'EXCHANGE_RATE', 'RTB'].map((option) => ({ option, value: pickSetting(job.settings, option, job.warehouseId) }));
+  const settings = ['INVOICE_RECEIPT', 'EXCHANGE_RATE', 'RTB', 'QR_CODE'].map((option) => ({ option, value: pickSetting(job.settings, option, job.warehouseId) }));
+  const qr = settings.find((s) => s.option === 'QR_CODE')?.value;
   const pages = invoicePages(order, {
     settings,
     currencyCode: job.currency,
     userFullname: job.user?.fullname ?? null,
     warehouseName: job.user?.warehouse?.name ?? null,
+    qrImage: qr ? await printableImage(qr) : null,
   });
   return bill ? pages.slice(0, 1) : pages;
 }
@@ -53,4 +55,21 @@ export async function printPages(job: InvoiceJob, pages: string[]): Promise<stri
 export async function printBill(job: InvoiceJob, orderId: string): Promise<string | null> {
   await job.api.call('POST', `/api/pos/order/${encodeURIComponent(orderId)}/print`, {});
   return printPages(job, await invoicePagesOf(job, orderId, true));
+}
+
+/**
+ * A picture the printer's page can show: one kept on the phone (file://) is put in the page itself (a data: address),
+ * as the page is drawn without access to the phone's files. A web address is kept; one that can't be read is left out.
+ */
+export async function printableImage(uri: string): Promise<string | null> {
+  if (!uri.startsWith('file:')) return uri;
+  const type = /\.jpe?g$/i.test(uri) ? 'image/jpeg' : /\.webp$/i.test(uri) ? 'image/webp' : 'image/png';
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- phone only (not in the web build or tests)
+    const FileSystem = require('expo-file-system/legacy') as typeof import('expo-file-system/legacy');
+    const b64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
+    return `data:${type};base64,${b64}`;
+  } catch {
+    return null;
+  }
 }

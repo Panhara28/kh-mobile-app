@@ -68,6 +68,8 @@ export function templateFunbeerkingReceiptHtml(order: TemplateOrder, ctx: Templa
   const cashier = isPaid ? order.payments[0]?.createdBy?.fullname : ctx.userFullname || '';
   const white = { WebkitPrintColorAdjust: 'exact', colorAdjust: 'exact' };
 
+  // the branch name under the title, unless it says the same (e.g. both "Kompot Restaurant")
+  const sameName = (x: string, y: string) => x.trim().replace(/\s+/g, ' ').toLowerCase() === y.trim().replace(/\s+/g, ' ').toLowerCase();
   const header =
     `<div style="${style({ display: 'flex', justifyContent: logo ? 'space-between' : 'center', alignItems: 'center', flexDirection: 'column' })}">` +
     (logo ? `<img src="${esc(logo)}" alt="" style="${style({ width: 65, objectFit: 'contain', aspectRatio: '1/1', marginBottom: '-5%', marginTop: '-5%' })}"/>` : '') +
@@ -75,7 +77,7 @@ export function templateFunbeerkingReceiptHtml(order: TemplateOrder, ctx: Templa
     (title
       ? `<div style="${style({ width: '100%', position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'center', fontWeight: 'bold' })}">` +
         `<div style="${style({ fontSize: '10pt', textWrap: 'wrap', textAlign: 'center' })}">${esc(title)}</div>` +
-        (ctx.warehouseName ? `<div style="${style({ fontSize: '10pt', textWrap: 'wrap', textAlign: 'center' })}">${esc(ctx.warehouseName)}</div>` : '') +
+        (ctx.warehouseName && !sameName(ctx.warehouseName, title) ? `<div style="${style({ fontSize: '10pt', textWrap: 'wrap', textAlign: 'center' })}">${esc(ctx.warehouseName)}</div>` : '') +
         `</div>`
       : '') +
     (rtb
