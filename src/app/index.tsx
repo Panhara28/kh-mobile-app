@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Dimensions, Keyboard, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Extrapolation,
   FadeIn,
@@ -11,8 +11,12 @@ import Animated, {
   interpolate,
   LinearTransition,
   useAnimatedKeyboard,
+  useAnimatedReaction,
   useAnimatedStyle,
-  type AnimatedKeyboardInfo,
+  useDerivedValue,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Eye, EyeOff, LockKeyhole, UserRound } from 'lucide-react-native';
@@ -111,30 +115,59 @@ export default function Login() {
 
   // Keyboard, followed on the UI thread.
   const keyboard = useAnimatedKeyboard({ isStatusBarTranslucentAndroid: true, isNavigationBarTranslucentAndroid: true });
+  // Some phones open the keyboard without animating it (animations turned off, some makers' keyboards), and then
+  // that value never moves: use the height from React Native's keyboard events there, as KeyboardView does.
+  const pageRef = useRef<ComponentRef<typeof View>>(null);
+  const fromEvents = useSharedValue(0);
+  /** Whether the frame-by-frame value has ever moved here (then it is the one to trust). */
+  const live = useSharedValue(false);
+  useAnimatedReaction(
+    () => keyboard.height.value,
+    (h) => {
+      if (h > 0 && !live.value) live.set(true);
+    },
+  );
+  useEffect(() => {
+    // Android's event leaves the navigation bar out of the height; this page is drawn behind that bar
+    const bar = Platform.OS === 'android' ? insets.bottom : 0;
+    const show = Keyboard.addListener('keyboardDidShow', (e) => {
+      // only the part that covers this page: none of it where Android made the window shorter itself
+      pageRef.current?.measureInWindow((_x: number, y: number, _w: number, h: number) => {
+        const below = Math.max(0, Dimensions.get('screen').height - (y + h));
+        fromEvents.set(withTiming(Math.max(0, e.endCoordinates.height + bar - below), { duration: 200 }));
+      });
+    });
+    const hide = Keyboard.addListener('keyboardDidHide', () => fromEvents.set(withTiming(0, { duration: 200 })));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [insets.bottom, fromEvents]);
+  const keyboardHeight = useDerivedValue(() => (live.value ? keyboard.height.value : fromEvents.value));
   const progress = (h: number) => {
     'worklet';
     return interpolate(h, [0, COLLAPSE_AT], [0, 1], Extrapolation.CLAMP);
   };
   // Tablet: the whole screen gets shorter by the keyboard, so the card stays centred above it.
-  const tabletLift = useAnimatedStyle(() => ({ paddingBottom: Math.max(keyboard.height.value, insets.bottom + 24) }));
+  const tabletLift = useAnimatedStyle(() => ({ paddingBottom: Math.max(keyboardHeight.value, insets.bottom + 24) }));
   // Phone: the sheet runs to the bottom edge, its padding covering the home bar until the keyboard takes over.
   const sheetPad = useAnimatedStyle(() => ({
-    paddingBottom: interpolate(keyboard.height.value, [0, 80], [insets.bottom + 24, 20], Extrapolation.CLAMP),
+    paddingBottom: interpolate(keyboardHeight.value, [0, 80], [insets.bottom + 24, 20], Extrapolation.CLAMP),
   }));
   const logoSize = tablet ? 150 : 128;
   const bigLogo = useAnimatedStyle(() => {
-    const p = progress(keyboard.height.value);
+    const p = progress(keyboardHeight.value);
     return { width: logoSize * LOGO_RATIO * (1 - p), height: logoSize * (1 - p), opacity: 1 - p };
   });
   const bigText = useAnimatedStyle(() => {
-    const p = progress(keyboard.height.value);
+    const p = progress(keyboardHeight.value);
     return { height: BRAND_TEXT_HEIGHT * (1 - p), opacity: 1 - p * 1.4, transform: [{ scale: 1 - p * 0.25 }] };
   });
   const heroPad = useAnimatedStyle(() => ({
-    paddingVertical: interpolate(keyboard.height.value, [0, COLLAPSE_AT], [tablet ? 32 : 20, 0], Extrapolation.CLAMP),
+    paddingVertical: interpolate(keyboardHeight.value, [0, COLLAPSE_AT], [tablet ? 32 : 20, 0], Extrapolation.CLAMP),
   }));
   const miniBrand = useAnimatedStyle(() => {
-    const p = interpolate(keyboard.height.value, [COLLAPSE_AT * 0.5, COLLAPSE_AT], [0, 1], Extrapolation.CLAMP);
+    const p = interpolate(keyboardHeight.value, [COLLAPSE_AT * 0.5, COLLAPSE_AT], [0, 1], Extrapolation.CLAMP);
     return { opacity: p, transform: [{ translateY: (1 - p) * 8 }] };
   });
 
@@ -270,7 +303,7 @@ export default function Login() {
   );
 
   return (
-    <View style={styles.page}>
+    <View ref={pageRef} style={styles.page}>
       <StatusBar style="light" />
       <BrandBackdrop />
 
@@ -327,15 +360,15 @@ export default function Login() {
         </Animated.ScrollView>
 
         {/* Phone: the sheet rides on top of the keyboard. */}
-        {tablet ? null : <KeyboardSpacer keyboard={keyboard} />}
+        {tablet ? null : <KeyboardSpacer height={keyboardHeight} />}
       </Animated.View>
     </View>
   );
 }
 
 /** White space under the phone sheet, exactly as tall as the keyboard, frame by frame. */
-function KeyboardSpacer({ keyboard }: { keyboard: AnimatedKeyboardInfo }) {
-  const style = useAnimatedStyle(() => ({ height: keyboard.height.value }));
+function KeyboardSpacer({ height }: { height: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => ({ height: height.value }));
   return <Animated.View style={[styles.spacer, style]} />;
 }
 
