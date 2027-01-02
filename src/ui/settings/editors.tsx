@@ -48,6 +48,7 @@ import {
   withReceiptPrinter,
 } from '@/lib/settings-general';
 import { useOnlineOnly } from '@/lib/offline/use-online-only';
+import { printErrorText } from '@/lib/print-error';
 import { useSession } from '@/lib/session';
 import { Button, Chip, Field } from '@/ui/components';
 import { QrSheet } from '@/ui/qr-sheet';
@@ -473,7 +474,7 @@ export function PrintServerEditor({ value, onChange, disabled }: EditorProps) {
       await api.call('POST', '/api/print', { content: [testPage(p)], printer_info: { ip: p.ip.trim(), port: p.port } });
       Alert.alert(t('sg.testPrinted'), `${p.name} (${p.ip}:${p.port})`);
     } catch (e) {
-      Alert.alert(t('sg.testFailed'), e instanceof Error ? e.message : String(e));
+      Alert.alert(t('sg.testFailed'), await printErrorText(api, e, t));
     } finally {
       setTesting(null);
     }

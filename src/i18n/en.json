@@ -2468,7 +2468,17 @@
     "connectTextOwn": "This device will use the main device's data. Its own data stays on it, unused, until you switch back. You will be signed out.",
     "connectTextOther": "This device will use the new main device. You will be signed out.",
     "cameraNeeded": "Allow the camera to scan the QR code.",
-    "scanHint": "Point the camera at the QR code on the main device."
+    "scanHint": "Point the camera at the QR code on the main device.",
+    "changeAddress": "Change the main device's address",
+    "changeAddressHint": "On the main device, open Shop devices and type the address shown there. You stay signed in, and changes not sent yet are kept.",
+    "newAddress": "New address",
+    "saveAddress": "Save address",
+    "addressHint": "If the main device's address changed, change it here or scan its QR code again. Nothing is lost.",
+    "addressChanged": "Address changed",
+    "addressChangedText": "This device now uses the main device at its new address. Changes not sent yet are being sent.",
+    "badAddress": "Check the address, e.g. 192.168.1.20.",
+    "sameAddress": "This device already uses that address.",
+    "notSameMain": "The device at that address did not accept this device's pairing code. It may be another main device, or its code was changed: scan its QR code."
   },
   "mimport": {
     "title": "Import restaurant menu",
@@ -2507,5 +2517,10 @@
     "why_twice": "two categories named \"{{sub}}\" under \"{{parent}}\"",
     "willCreate": "＋ = not on this device yet: made with the import, with these names.",
     "confirmCategories": "{{count}} sub-categories and their parents are made first."
+  },
+  "printError": {
+    "mainDevice": "Can't reach the main device at {{address}}, so nothing was sent to the printer. Check that KH POS is open on it and both devices are on the same Wi-Fi. If its address changed, update it in Shop devices.",
+    "noAnswer": "The main device at {{address}} did not answer in time. Check whether the page printed before trying again.",
+    "printer": "Can't reach the printer at {{address}}. Check that it is on, connected to the shop's network, and that this address is right in the printer settings."
   }
 }

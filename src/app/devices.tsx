@@ -10,8 +10,9 @@ import { Alert, Modal, ScrollView, StyleSheet, Switch, View } from 'react-native
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { saveHostSettings, useConnection, useHostSettings, type Connection } from '@/lib/connection';
 import { can } from '@/lib/line';
+import { changeMainAddress, checkMainDevice, isSameMainDevice, type AddressChange } from '@/lib/main-device';
 import { useOffline } from '@/lib/offline/provider';
-import { formatCode, LAN_PORT, newPairingCode, PAIR_HEADER, pairingFrom, pairingLink, parsePairingLink, type Pairing } from '@/lib/pairing';
+import { formatCode, LAN_PORT, newPairingCode, pairingFrom, pairingLink, parsePairingLink, type Pairing } from '@/lib/pairing';
 import { useSession } from '@/lib/session';
 import { hasTcp } from '@/local/printing/tcp';
 import { Button, Card, Field } from '@/ui/components';
@@ -26,22 +27,6 @@ const lanHost = (): LanHost => require('@/local/lan-host') as LanHost;
 const idleSubscribe = () => () => undefined;
 const stopped = { running: false, error: null, served: 0, lastRequestAt: null };
 
-/** Asks a main device at `url` whether it is there and takes this pairing code. */
-async function checkMainDevice(p: Pairing): Promise<'ok' | 'unreachable' | 'wrongCode'> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 6_000);
-  try {
-    const res = await fetch(`${p.url}/api/user/has-user`, { headers: { [PAIR_HEADER]: p.code }, signal: controller.signal });
-    if (res.status === 403) return 'wrongCode';
-    const json = (await res.json().catch(() => null)) as { success?: boolean } | null;
-    return json?.success ? 'ok' : 'unreachable';
-  } catch {
-    return 'unreachable';
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 /**
  * Shop devices: one device keeps the shop's data (the **main device**) and the others connect to it over the shop's
  * Wi-Fi, so every phone and tablet sees the same store. Here a device is made the main device (its address and pairing
@@ -50,7 +35,7 @@ async function checkMainDevice(p: Pairing): Promise<'ok' | 'unreachable' | 'wron
  */
 export default function DevicesScreen() {
   const { t } = useTranslation();
-  const { status, user, switchConnection } = useSession();
+  const { status, user, switchConnection, moveMainDevice } = useSession();
   const { state: offline, engine } = useOffline();
   const connection = useConnection();
   const params = useLocalSearchParams<{ u?: string; k?: string }>();
@@ -89,6 +74,17 @@ export default function DevicesScreen() {
     [offline.pending, offline.failed, switchConnection, engine, t],
   );
 
+  /** The main device's address changed: nothing is cleared and nobody is signed out. */
+  const changeAddress = useCallback(
+    async (address: string): Promise<AddressChange> => {
+      if (connection.kind !== 'main') return 'badAddress';
+      const r = await changeMainAddress(connection, address, { check: checkMainDevice, hold: () => engine.hold(), save: moveMainDevice });
+      if (r === 'ok') Alert.alert(t('devices.addressChanged'), t('devices.addressChangedText'));
+      return r;
+    },
+    [connection, engine, moveMainDevice, t],
+  );
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScreenHeader title={t('devices.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
@@ -105,6 +101,7 @@ export default function DevicesScreen() {
         {connection.kind === 'main' ? (
           <ConnectedCard
             connection={connection}
+            onChangeAddress={changeAddress}
             onLeave={() => confirmSwitch({ kind: 'own' }, t('devices.leaveTitle'), t('devices.leaveText'))}
           />
         ) : null}
@@ -124,6 +121,7 @@ export default function DevicesScreen() {
           <ConnectCard
             initial={pairingFrom(params.u, params.k)}
             current={connection.kind === 'main' ? connection : null}
+            onChangeAddress={changeAddress}
             onConnect={(p) =>
               confirmSwitch(
                 { kind: 'main', ...p },
@@ -140,9 +138,33 @@ export default function DevicesScreen() {
   );
 }
 
-/** Connected to a main device: its address, whether it answers now, and the way back to this device's own data. */
-function ConnectedCard({ connection, onLeave }: { connection: Pairing; onLeave: () => void }) {
+const ADDRESS_PROBLEM = {
+  badAddress: 'devices.badAddress',
+  sameAddress: 'devices.sameAddress',
+  unreachable: 'devices.unreachableMain',
+  wrongCode: 'devices.notSameMain',
+} as const;
+
+/** Connected to a main device: its address (which can be changed), whether it answers now, and the way back to this device's own data. */
+function ConnectedCard({ connection, onChangeAddress, onLeave }: { connection: Pairing; onChangeAddress: (address: string) => Promise<AddressChange>; onLeave: () => void }) {
   const { t } = useTranslation();
+  /** The new address being typed; null: not changing it. */
+  const [address, setAddress] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  async function saveAddress() {
+    setSaving(true);
+    setProblem(null);
+    try {
+      const r = await onChangeAddress(address ?? '');
+      if (r === 'ok') setAddress(null);
+      else setProblem(t(ADDRESS_PROBLEM[r]));
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSaving(false);
+    }
+  }
   const [reach, setReach] = useState<'checking' | 'ok' | 'unreachable' | 'wrongCode'>('checking');
   useEffect(() => {
     let live = true;
@@ -163,7 +185,20 @@ function ConnectedCard({ connection, onLeave }: { connection: Pairing; onLeave: 
         <Text style={styles.mono}>{connection.url}</Text>
         <Text style={[styles.status, { color: tone }]}>{t(`devices.reach_${reach}`)}</Text>
       </View>
-      <Button title={t('devices.leave')} variant="outline" onPress={onLeave} />
+      {address === null ? (
+        <>
+          {reach === 'unreachable' ? <Text style={styles.muted}>{t('devices.addressHint')}</Text> : null}
+          <Button testID="change-address" title={t('devices.changeAddress')} variant={reach === 'unreachable' ? undefined : 'outline'} onPress={() => setAddress('')} />
+        </>
+      ) : (
+        <>
+          <Text style={styles.muted}>{t('devices.changeAddressHint')}</Text>
+          <Field testID="new-address" label={t('devices.newAddress')} value={address} onChangeText={setAddress} placeholder={`192.168.1.20:${LAN_PORT}`} autoCapitalize="none" autoCorrect={false} keyboardType="url" error={problem ?? undefined} />
+          <Button testID="save-address" title={t('devices.saveAddress')} loading={saving} onPress={() => void saveAddress()} />
+          <Button title={t('common.cancel')} variant="ghost" disabled={saving} onPress={() => { setAddress(null); setProblem(null); }} />
+        </>
+      )}
+      <Button title={t('devices.leave')} variant="outline" disabled={saving} onPress={onLeave} />
     </Card>
   );
 }
@@ -324,7 +359,7 @@ function BackupCard({ mayManage }: { mayManage: boolean }) {
 }
 
 /** Connect to a main device: scan its QR code, or type its address and pairing code. */
-function ConnectCard({ initial, current, onConnect }: { initial: Pairing | null; current: Pairing | null; onConnect: (p: Pairing) => void }) {
+function ConnectCard({ initial, current, onChangeAddress, onConnect }: { initial: Pairing | null; current: Pairing | null; onChangeAddress: (address: string) => Promise<AddressChange>; onConnect: (p: Pairing) => void }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [address, setAddress] = useState(initial?.url.replace(/^http:\/\//, '') ?? '');
@@ -346,12 +381,24 @@ function ConnectCard({ initial, current, onConnect }: { initial: Pairing | null;
         return;
       }
       setBusy(true);
+      if (current && isSameMainDevice(current, p)) {
+        // the main device this one already uses, at a new address: not a switch, so nothing is cleared
+        try {
+          const moved = await onChangeAddress(p.url);
+          if (moved !== 'ok') setProblem(t(ADDRESS_PROBLEM[moved]));
+        } catch (e) {
+          setProblem(e instanceof Error ? e.message : String(e));
+        } finally {
+          setBusy(false);
+        }
+        return;
+      }
       const r = await checkMainDevice(p);
       setBusy(false);
       if (r === 'ok') onConnect(p);
       else setProblem(t(r === 'wrongCode' ? 'devices.wrongCode' : 'devices.unreachableMain'));
     },
-    [current, onConnect, t],
+    [current, onChangeAddress, onConnect, t],
   );
 
   // opened from a scanned link (khpos://devices?u=…&k=…): check it straight away

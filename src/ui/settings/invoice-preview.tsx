@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import type { Setting } from '@/lib/api';
 import { useOffline } from '@/lib/offline/provider';
+import { printErrorText } from '@/lib/print-error';
 import { printableImage, printPages, receiptPrinterIn } from '@/lib/print-invoice';
 import { invoicePreviewHtml, sampleInvoicePages } from '@/lib/receipt-templates/preview';
 import { useSession } from '@/lib/session';
@@ -77,7 +78,7 @@ export function InvoicePreview({ value }: { value: string }) {
       const name = await printPages({ api, settings, warehouseId, user, currency: ctx.currencyCode }, sampleInvoicePages(value, ctx).slice(0, 1));
       setResult(name ? { ok: true, text: t('receipt.printedOn', { printer: name }) } : null);
     } catch (e) {
-      setResult({ ok: false, text: `${t('receipt.printFailed')}: ${e instanceof Error ? e.message : String(e)}` });
+      setResult({ ok: false, text: `${t('receipt.printFailed')}: ${await printErrorText(api, e, t)}` });
     } finally {
       setPrinting(false);
     }

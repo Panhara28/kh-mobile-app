@@ -24,6 +24,7 @@ import { useBranch } from '@/lib/use-branch';
 import { Badge, Button } from '@/ui/components';
 import { CartDrawer } from '@/ui/cart-drawer';
 import { CheckoutSheet } from '@/ui/checkout-sheet';
+import { printErrorText } from '@/lib/print-error';
 import { printBill } from '@/lib/print-invoice';
 import { TransferSheet } from '@/ui/transfer-sheet';
 import { MoveGroupSheet } from '@/ui/move-group-sheet';
@@ -423,7 +424,7 @@ export default function TableScreen() {
       if (printer) Alert.alert(t('cart.billPrinted', { printer }));
       void loadTable();
     } catch (e) {
-      Alert.alert(t('cart.billFailed'), e instanceof Error ? e.message : undefined);
+      Alert.alert(t('cart.billFailed'), await printErrorText(api, e, t));
     }
   }
 

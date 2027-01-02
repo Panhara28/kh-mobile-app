@@ -7,7 +7,7 @@ import { saveConnection, useConnection, type Connection } from './connection';
 import { loadDevice } from './device';
 import { getStore } from './offline/store';
 import { normalizeUsername, OfflineLogin, rememberLogin } from './offline-login';
-import { PAIR_HEADER } from './pairing';
+import { PAIR_HEADER, type Pairing } from './pairing';
 import { SecureStoreVault } from './secure-vault';
 
 const TOKEN_KEY = 'khpos_staff_token';
@@ -70,6 +70,11 @@ interface SessionValue {
    * device's own database is kept.
    */
   switchConnection(c: Connection): Promise<void>;
+  /**
+   * The same main device at a new address (lib/main-device.ts checks that it is): only the address is saved. The
+   * sign-in, the saved copies and the changes not sent yet stay.
+   */
+  moveMainDevice(p: Pairing): void;
   retry(): void;
 }
 
@@ -273,6 +278,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [signOutLocally, forgetCopies],
   );
 
+  const moveMainDevice = useCallback((p: Pairing) => saveConnection({ kind: 'main', ...p }), []);
+
   const value = useMemo<SessionValue>(
     () => ({
       status,
@@ -282,12 +289,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       logout: signOutLocally,
       wipePhone,
       switchConnection,
+      moveMainDevice,
       retry: () => {
         setStatus('loading');
         setAttempt((a) => a + 1);
       },
     }),
-    [status, user, api, login, signOutLocally, wipePhone, switchConnection],
+    [status, user, api, login, signOutLocally, wipePhone, switchConnection, moveMainDevice],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

@@ -11,6 +11,7 @@ import { receiptHtml, receiptText, type Receipt, type ReceiptLabels } from '@/li
 import { useOffline } from '@/lib/offline/provider';
 import { useSession } from '@/lib/session';
 import type { Setting } from '@/lib/api';
+import { printErrorText } from '@/lib/print-error';
 import { invoicePagesOf, receiptPrinterIn } from '@/lib/print-invoice';
 import type { ServerPrinter } from '@/lib/settings-general';
 import { Badge, Button, Card } from './components';
@@ -90,7 +91,7 @@ export function ReceiptSheet({ receipt, onClose, autoPrint = false }: { receipt:
       await api.call('POST', '/api/print', { content: await pages(r), printer_info: { id: p.id, ip: p.ip, port: p.port } });
       setPrintState({ kind: 'printed', text: t('receipt.printedOn', { printer: name }) });
     } catch (e) {
-      const why = e instanceof Error ? e.message : String(e);
+      const why = await printErrorText(api, e, t);
       setPrintState({ kind: 'failed', text: `${t('receipt.printFailed')} (${name}): ${why}` });
     } finally {
       setPrinting(false);

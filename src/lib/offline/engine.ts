@@ -114,6 +114,8 @@ export class SyncEngine {
   private state: EngineState = { online: true, syncing: false, commands: [], pending: 0, failed: 0, lastSyncedAt: null, syncVersion: 0 };
   private listeners = new Set<() => void>();
   private flushing: Promise<void> | null = null;
+  /** Nothing is sent (see `hold`). */
+  private held = false;
   private timer: ReturnType<typeof setInterval> | null = null;
   private posCache: { posInfo?: Awaited<ReturnType<KhPosApi['posInfo']>> } = {};
 
@@ -201,7 +203,7 @@ export class SyncEngine {
    * thrown to the caller as before, and the change is not kept.
    */
   async run(cmd: NewCommand, tryOnline: () => Promise<void>): Promise<'done' | 'queued'> {
-    const free = this.state.online && this.state.pending === 0 && !this.flushing;
+    const free = this.state.online && this.state.pending === 0 && !this.flushing && !this.held;
     await this.store.outboxAdd({ ...cmd, status: free ? 'sending' : 'pending' });
     if (!free) {
       await this.refresh();
@@ -237,7 +239,7 @@ export class SyncEngine {
    * first. Offline, it waits like any other change.
    */
   async runOnce(cmd: NewCommand, tryOnline: () => Promise<void>): Promise<'done' | 'queued'> {
-    const free = this.state.online && this.state.pending === 0 && !this.flushing;
+    const free = this.state.online && this.state.pending === 0 && !this.flushing && !this.held;
     if (free && !(await this.api.ping().catch(() => false))) {
       this.setOnline(false);
       await this.enqueue(cmd);
@@ -315,6 +317,21 @@ export class SyncEngine {
     this.update({ syncVersion: this.state.syncVersion + 1 });
   }
 
+  /**
+   * Stops sending, for when kh-pos moves to another address and another engine takes over the same outbox: waits for
+   * what is being sent right now, so no change is sent by both. Changes made meanwhile wait in the outbox. Returns the undo.
+   */
+  async hold(): Promise<() => void> {
+    this.held = true;
+    while (this.flushing || this.inFlight.size > 0) {
+      if (this.flushing) await this.flushing.catch(() => undefined);
+      else await new Promise((r) => setTimeout(r, 50));
+    }
+    return () => {
+      this.held = false;
+    };
+  }
+
   flush(): Promise<void> {
     if (!this.flushing) {
       this.flushing = this.doFlush().finally(() => {
@@ -326,7 +343,7 @@ export class SyncEngine {
 
   private async doFlush(): Promise<void> {
     const uid = this.uid;
-    if (!uid) return;
+    if (!uid || this.held) return;
     this.update({ syncing: true });
     let changed = false;
     try {
@@ -335,6 +352,10 @@ export class SyncEngine {
         if (waiting.length === 0) break;
         let stop = false;
         for (const cmd of waiting) {
+          if (this.held) {
+            stop = true;
+            break;
+          }
           try {
             await this.replay(cmd);
             await this.store.outboxRemove(cmd.id);
