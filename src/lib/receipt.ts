@@ -1,3 +1,4 @@
+import { cashierWithPrinter } from './receipt-templates/shared';
 import type { CheckoutPayment, ModifierItem, OrderDetailResult, OrderLine, PaymentMethod, PaymentRow, TableOrder } from './api';
 import { splitTitle } from './menu';
 import { formatMoney, type CurrencyCode } from './money';
@@ -186,8 +187,9 @@ export function receiptText(r: Receipt, l: ReceiptLabels): string {
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** A small printable page (80 mm style) for expo-print. */
-export function receiptHtml(r: Receipt, l: ReceiptLabels): string {
+/** A small printable page (80 mm style) for expo-print. `printerName`: the printer it goes to, shown after the cashier. */
+export function receiptHtml(r: Receipt, l: ReceiptLabels, printerName?: string | null): string {
+  const cashier = cashierWithPrinter(r.cashier, printerName);
   const money = (v: number) => esc(formatMoney(v, r.currency));
   const rows = r.lines
     .map(
@@ -198,7 +200,7 @@ export function receiptHtml(r: Receipt, l: ReceiptLabels): string {
   const meta = [
     r.invoiceNo ? `${l.invoice}: #${esc(r.invoiceNo)}` : '',
     r.tableName ? `${l.table}: ${esc(r.tableName)}` : '',
-    r.cashier ? `${l.cashier}: ${esc(r.cashier)}` : '',
+    cashier ? `${l.cashier}: ${esc(cashier)}` : '',
     r.paidAt ? `${l.date}: ${esc(r.paidAt)}` : '',
   ]
     .filter(Boolean)

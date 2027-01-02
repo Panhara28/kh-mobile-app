@@ -25,6 +25,9 @@ export interface InvoiceJob {
 export const receiptPrinterIn = (settings: Rows, warehouseId: string): ServerPrinter | null =>
   receiptPrinterOf(parsePrintServer(pickSetting(settings, 'PRINT_SERVER', warehouseId) ?? ''));
 
+/** The printer's name as it prints on the receipt (never its address). */
+export const printerLabel = (p: ServerPrinter | null | undefined): string | null => p?.name?.trim() || p?.printer_name?.trim() || null;
+
 /** The pages of an order's invoice as kh-pos has the order now. `bill`: before payment, one copy. */
 export async function invoicePagesOf(job: InvoiceJob, orderId: string, bill: boolean): Promise<string[]> {
   const order = (await job.api.orderDetail(orderId)) as unknown as TemplateOrder;
@@ -34,6 +37,7 @@ export async function invoicePagesOf(job: InvoiceJob, orderId: string, bill: boo
     settings,
     currencyCode: job.currency,
     userFullname: job.user?.fullname ?? null,
+    printerName: printerLabel(receiptPrinterIn(job.settings, job.warehouseId)),
     warehouseName: job.user?.warehouse?.name ?? null,
     qrImage: qr ? await printableImage(qr) : null,
   });

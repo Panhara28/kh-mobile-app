@@ -12,7 +12,7 @@ import { useOffline } from '@/lib/offline/provider';
 import { useSession } from '@/lib/session';
 import type { Setting } from '@/lib/api';
 import { printErrorText } from '@/lib/print-error';
-import { invoicePagesOf, receiptPrinterIn } from '@/lib/print-invoice';
+import { invoicePagesOf, printerLabel, receiptPrinterIn } from '@/lib/print-invoice';
 import type { ServerPrinter } from '@/lib/settings-general';
 import { Badge, Button, Card } from './components';
 import { colors, font, radius, space } from './theme';
@@ -78,7 +78,7 @@ export function ReceiptSheet({ receipt, onClose, autoPrint = false }: { receipt:
    * templates). A receipt made offline isn't in kh-pos yet, so it prints the app's own receipt.
    */
   async function pages(r: Receipt): Promise<string[]> {
-    if (r.offline || !r.orderId) return [receiptHtml(r, labels)];
+    if (r.offline || !r.orderId) return [receiptHtml(r, labels, printerLabel(printer))];
     return invoicePagesOf({ api, settings, warehouseId, user, currency: r.currency }, r.orderId, false);
   }
 

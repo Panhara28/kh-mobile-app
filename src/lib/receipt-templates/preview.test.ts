@@ -21,3 +21,13 @@ it('the print test is the sample invoice as edited, a whole page for the printer
   expect(pages[0]).toContain('80,000<span class="riel">៛</span>'); // the sample's $20 at the store's rate, the sign printed larger
   expect(pages[0]).not.toContain('box-shadow'); // the preview's grey paper isn't printed
 });
+
+it('names the printer after the cashier, in every template', () => {
+  const ctx = { settings: [{ option: 'EXCHANGE_RATE', value: '4100' }], currencyCode: 'USD', printerName: 'Bar & Cashier' };
+  for (const name of ['default', 'template-i', 'template-ch', 'template-funbeerking']) {
+    const value = `${name},My Shop, ,0 0 0 0,0,0,0`;
+    expect(sampleInvoicePages(value, ctx)[0]).toContain('John Doe (Bar &amp; Cashier)');
+    // the print dialog: no printer chosen in the app, so only the cashier
+    expect(sampleInvoicePages(value, { ...ctx, printerName: null })[0]).not.toContain('John Doe (');
+  }
+});

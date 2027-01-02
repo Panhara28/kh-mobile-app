@@ -6,6 +6,7 @@ import { dishTitle } from '../menu';
 import moment from 'moment-timezone';
 
 import {
+  cashierWithPrinter,
   discountRowsHtml,
   esc,
   invoiceFields,
@@ -69,7 +70,7 @@ export function templateIReceiptHtml(order: TemplateOrder, ctx: TemplateContext,
       ? `<div>តុលេខ: <b>${esc(order.orderInfo.tableName)}</b>${order.orderInfo.tagNo ? esc(` (Tag ${order.orderInfo.tagNo})`) : ''}</div>`
       : '') +
     `<div>អតិថិជន: <b>General</b></div>` +
-    `<div style="width:100px">អ្នកលក់: <b>${esc(seller)}</b></div>` +
+    `<div style="width:100px">អ្នកលក់: <b>${esc(cashierWithPrinter(seller, ctx.printerName))}</b></div>` +
     (order.orderInfo.createdBy ? `<div style="width:100px;text-align:right">បញ្ជាទិញ: <b>${esc(order.orderInfo.createdBy.fullname || '')}</b></div>` : '') +
     `</div></div><div><div class="display" style="${style({ justifyContent: 'space-between', flexWrap: 'nowrap' })}">` +
     `<div>វិក្កយបត្រ: ${esc(invoiceNo)}</div>` +

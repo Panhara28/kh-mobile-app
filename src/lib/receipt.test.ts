@@ -88,5 +88,7 @@ describe('receipt', () => {
     const html = receiptHtml({ ...r, tableName: '<b>A</b>' }, labels);
     expect(html).toContain('&lt;b&gt;A&lt;/b&gt;'); // never trusts the table name
     expect(html).toContain('Thank you!');
+    expect(receiptHtml({ ...r, cashier: 'Sok' }, labels, 'Cashier Printer')).toContain(': Sok (Cashier Printer)</div>');
+    expect(receiptHtml({ ...r, cashier: 'Sok' }, labels)).toContain(': Sok</div>');
   });
 });

@@ -6,6 +6,7 @@ import { dishTitle } from '../menu';
 import moment from 'moment-timezone';
 
 import {
+  cashierWithPrinter,
   currencySymbol,
   discountRowsHtml,
   esc,
@@ -101,7 +102,7 @@ export function templateFunbeerkingReceiptHtml(order: TemplateOrder, ctx: Templa
     info('Invoice No', `POS${invoiceNo}`) +
     info('Time In', moment(order.orderInfo.createdAt ?? new Date()).format('DD/MM/YYYY HH:mm:ss')) +
     info('Time Out', order.orderInfo.paidAt ? moment(order.orderInfo.paidAt).format('DD/MM/YYYY HH:mm:ss') : '—') +
-    info('Cashier', cashier ?? '') +
+    info('Cashier', cashierWithPrinter(cashier, ctx.printerName)) +
     info(`Customer (${customerCount})`, `${customer ? customer : ''} ${servedType ? `(${servedType.replaceAll('_', ' ')})` : ''}`, style({ textTransform: 'capitalize' })) +
     `</div>`;
 

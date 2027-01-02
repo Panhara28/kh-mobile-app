@@ -57,11 +57,20 @@ export interface TemplateContext {
   currencyCode: string;
   /** The signed-in staff member (the cashier when the payment has none). */
   userFullname?: string | null;
+  /** The printer this prints on (Settings → Print Server), shown after the cashier; none for the print dialog. */
+  printerName?: string | null;
   warehouseName?: string | null;
   warehouseAddress?: string | null;
   warehousePhone?: string | null;
   /** The QR code picture (Settings → QR Code) as the printer can load it (a data: address); else the setting's. */
   qrImage?: string | null;
+}
+
+/** The cashier line: who took the payment and the printer it came out of, "Panhara (Cashier Printer)". */
+export function cashierWithPrinter(cashier: string | null | undefined, printerName: string | null | undefined): string {
+  const who = (cashier ?? '').trim();
+  const printer = (printerName ?? '').trim();
+  return who && printer ? `${who} (${printer})` : who || printer;
 }
 
 export const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

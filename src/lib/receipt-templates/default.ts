@@ -6,6 +6,7 @@ import { dishTitle } from '../menu';
 import moment from 'moment-timezone';
 
 import {
+  cashierWithPrinter,
   currencySymbol,
   discountRowsHtml,
   esc,
@@ -93,7 +94,7 @@ export function defaultReceiptHtml(order: TemplateOrder, ctx: TemplateContext, i
     '<div class="receipt-info">' +
     (order.orderInfo.tableName ? info('Table', `${order.orderInfo.tableName}${order.orderInfo.tagNo ? ` (Tag ${order.orderInfo.tagNo})` : ''}`) : '') +
     info('Invoice No', `#${invoiceNo}`) +
-    info('Cashier', cashier ?? '') +
+    info('Cashier', cashierWithPrinter(cashier, ctx.printerName)) +
     info('Date Time', order.orderInfo.paidAt ? moment(order.orderInfo.paidAt).format('MMM DD YYYY HH:mm') : '—') +
     (order.orderInfo.createdBy ? info('Order By', order.orderInfo.createdBy.fullname ?? '') : '') +
     info(`Customer (${customerCount})`, `${customer} (${servedType.replaceAll('_', ' ')})`, style({ textTransform: 'capitalize' })) +

@@ -5,7 +5,7 @@ import { WebView } from 'react-native-webview';
 import type { Setting } from '@/lib/api';
 import { useOffline } from '@/lib/offline/provider';
 import { printErrorText } from '@/lib/print-error';
-import { printableImage, printPages, receiptPrinterIn } from '@/lib/print-invoice';
+import { printableImage, printerLabel, printPages, receiptPrinterIn } from '@/lib/print-invoice';
 import { invoicePreviewHtml, sampleInvoicePages } from '@/lib/receipt-templates/preview';
 import { useSession } from '@/lib/session';
 import { pickSetting } from '@/lib/settings';
@@ -61,6 +61,7 @@ export function InvoicePreview({ value }: { value: string }) {
       settings: ['EXCHANGE_RATE', 'RTB'].map((option) => ({ option, value: get(option) })),
       currencyCode: get('CURRENCY') === 'KHR' ? 'KHR' : 'USD',
       userFullname: user?.fullname ?? null,
+      printerName: printerLabel(receiptPrinterIn(settings, warehouseId)),
       warehouseName: user?.warehouse?.name ?? null,
       qrImage,
     };
